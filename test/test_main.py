@@ -46,6 +46,11 @@ def test_ansi_to_html_converts_newlines():
     assert "<br>" in ansi_to_html("line1\nline2")
 
 
+def test_ansi_to_html_preserves_leading_and_repeated_spaces():
+    assert ansi_to_html("  Project  BOOM") == "&nbsp;&nbsp;Project&nbsp;&nbsp;BOOM"
+    assert ansi_to_html("Project BOOM") == "Project BOOM"
+
+
 # --------------------------------------------------------------------------
 # settings store
 # --------------------------------------------------------------------------
