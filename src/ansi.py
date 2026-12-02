@@ -68,13 +68,21 @@ def ansi_to_html(text: str) -> str:
             output.append(f'<span style="{";".join(styles)}">')
             open_span = True
 
+    def escape_text(value: str) -> str:
+        escaped = escape(value)
+        escaped = re.sub(
+            r"(?m)(^ +| {2,})",
+            lambda match: "&nbsp;" * len(match.group()),
+            escaped,
+        )
+        return escaped.replace("\r\n", "<br>").replace("\n", "<br>").replace("\r", "<br>")
+
     index = 0
     for match in ANSI_SGR_RE.finditer(text):
         # Emit the text before this escape sequence.
         plain = text[index:match.start()]
         if plain:
-            escaped = escape(plain).replace("\r\n", "<br>").replace("\n", "<br>").replace("\r", "<br>")
-            output.append(escaped)
+            output.append(escape_text(plain))
         index = match.end()
 
         params = [p for p in match.group(1).split(";") if p != ""] or ["0"]
@@ -98,8 +106,7 @@ def ansi_to_html(text: str) -> str:
 
     tail = text[index:]
     if tail:
-        escaped = escape(tail).replace("\r\n", "<br>").replace("\n", "<br>").replace("\r", "<br>")
-        output.append(escaped)
+        output.append(escape_text(tail))
 
     close_span()
     return "".join(output)
