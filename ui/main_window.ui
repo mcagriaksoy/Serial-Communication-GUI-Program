@@ -26,22 +26,22 @@
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout">
     <property name="leftMargin">
-     <number>14</number>
+     <number>8</number>
     </property>
     <property name="topMargin">
-     <number>14</number>
+     <number>8</number>
     </property>
     <property name="rightMargin">
-     <number>14</number>
+     <number>8</number>
     </property>
     <property name="bottomMargin">
-     <number>14</number>
+     <number>8</number>
     </property>
     <property name="horizontalSpacing">
-     <number>12</number>
+     <number>8</number>
     </property>
     <property name="verticalSpacing">
-     <number>12</number>
+     <number>8</number>
     </property>
     <item row="1" column="0">
      <widget class="QWidget" name="terminalPanel" native="true">
@@ -129,13 +129,13 @@
      <widget class="QWidget" name="configPanel" native="true">
       <property name="minimumSize">
        <size>
-        <width>198</width>
+        <width>184</width>
         <height>0</height>
        </size>
       </property>
       <property name="maximumSize">
        <size>
-        <width>220</width>
+        <width>204</width>
         <height>16777215</height>
        </size>
       </property>
@@ -153,7 +153,7 @@
         <number>0</number>
        </property>
        <property name="spacing">
-        <number>12</number>
+        <number>8</number>
        </property>
        <item>
         <widget class="QGroupBox" name="connectionGroup">
@@ -165,10 +165,10 @@
            <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
           </property>
           <property name="horizontalSpacing">
-           <number>10</number>
+           <number>8</number>
           </property>
           <property name="verticalSpacing">
-           <number>8</number>
+           <number>5</number>
           </property>
           <item row="0" column="0" colspan="2">
            <widget class="QPushButton" name="refresh_button">
@@ -263,7 +263,7 @@
        <item>
         <widget class="QPushButton" name="start_button">
          <property name="text">
-          <string>CONNECT</string>
+          <string>Connect</string>
          </property>
         </widget>
        </item>
@@ -276,14 +276,14 @@
           <widget class="QLabel" name="statusDot">
            <property name="minimumSize">
             <size>
-             <width>12</width>
-             <height>12</height>
+             <width>8</width>
+             <height>8</height>
             </size>
            </property>
            <property name="maximumSize">
             <size>
-             <width>12</width>
-             <height>12</height>
+             <width>8</width>
+             <height>8</height>
             </size>
            </property>
            <property name="text">
@@ -367,19 +367,19 @@
       </property>
       <layout class="QHBoxLayout" name="horizontalLayout">
        <property name="leftMargin">
-        <number>12</number>
+        <number>0</number>
        </property>
        <property name="topMargin">
-        <number>8</number>
+        <number>0</number>
        </property>
        <property name="rightMargin">
-        <number>12</number>
+        <number>0</number>
        </property>
        <property name="bottomMargin">
-        <number>8</number>
+        <number>0</number>
        </property>
        <property name="spacing">
-        <number>10</number>
+        <number>6</number>
        </property>
        <item>
         <widget class="QTextEdit" name="send_data_text">
@@ -392,13 +392,13 @@
          <property name="minimumSize">
           <size>
            <width>0</width>
-           <height>40</height>
+           <height>32</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
            <width>16777215</width>
-           <height>72</height>
+           <height>36</height>
           </size>
          </property>
          <property name="acceptRichText">
@@ -413,14 +413,14 @@
         <widget class="QRadioButton" name="indicate_button">
          <property name="minimumSize">
           <size>
-           <width>18</width>
-           <height>18</height>
+           <width>14</width>
+           <height>14</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>18</width>
-           <height>18</height>
+           <width>14</width>
+           <height>14</height>
           </size>
          </property>
          <property name="toolTip">
@@ -438,8 +438,8 @@
         <widget class="QPushButton" name="send_button">
          <property name="minimumSize">
           <size>
-           <width>120</width>
-           <height>40</height>
+           <width>76</width>
+           <height>32</height>
           </size>
          </property>
          <property name="text">
@@ -458,11 +458,11 @@
       <property name="minimumSize">
        <size>
         <width>0</width>
-        <height>40</height>
+        <height>32</height>
        </size>
       </property>
       <property name="text">
-       <string>☕  Support</string>
+       <string>Support Me :)</string>
       </property>
      </widget>
     </item>
@@ -523,6 +523,7 @@
     <addaction name="actionHelp_2"/>
     <addaction name="separator"/>
     <addaction name="actionCheck_for_updates"/>
+    <addaction name="actionLegal"/>
     <addaction name="actionAbout"/>
    </widget>
    <addaction name="menuFile"/>
@@ -621,6 +622,11 @@
   <action name="actionCheck_for_updates">
    <property name="text">
     <string>Check for Updates</string>
+   </property>
+  </action>
+  <action name="actionLegal">
+   <property name="text">
+    <string>Legal</string>
    </property>
   </action>
   <action name="actionAbout">

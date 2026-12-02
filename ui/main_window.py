@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'main_window.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.12.0
+## Created by: Qt User Interface Compiler version 6.9.0
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -60,15 +60,17 @@ class Ui_main_window(object):
         self.actionHelp_2.setObjectName(u"actionHelp_2")
         self.actionCheck_for_updates = QAction(main_window)
         self.actionCheck_for_updates.setObjectName(u"actionCheck_for_updates")
+        self.actionLegal = QAction(main_window)
+        self.actionLegal.setObjectName(u"actionLegal")
         self.actionAbout = QAction(main_window)
         self.actionAbout.setObjectName(u"actionAbout")
         self.centralwidget = QWidget(main_window)
         self.centralwidget.setObjectName(u"centralwidget")
         self.gridLayout = QGridLayout(self.centralwidget)
         self.gridLayout.setObjectName(u"gridLayout")
-        self.gridLayout.setHorizontalSpacing(12)
-        self.gridLayout.setVerticalSpacing(12)
-        self.gridLayout.setContentsMargins(14, 14, 14, 14)
+        self.gridLayout.setHorizontalSpacing(8)
+        self.gridLayout.setVerticalSpacing(8)
+        self.gridLayout.setContentsMargins(8, 8, 8, 8)
         self.terminalPanel = QWidget(self.centralwidget)
         self.terminalPanel.setObjectName(u"terminalPanel")
         self.terminalLayout = QVBoxLayout(self.terminalPanel)
@@ -117,10 +119,10 @@ class Ui_main_window(object):
 
         self.configPanel = QWidget(self.centralwidget)
         self.configPanel.setObjectName(u"configPanel")
-        self.configPanel.setMinimumSize(QSize(198, 0))
-        self.configPanel.setMaximumSize(QSize(220, 16777215))
+        self.configPanel.setMinimumSize(QSize(184, 0))
+        self.configPanel.setMaximumSize(QSize(204, 16777215))
         self.verticalLayout_config = QVBoxLayout(self.configPanel)
-        self.verticalLayout_config.setSpacing(12)
+        self.verticalLayout_config.setSpacing(8)
         self.verticalLayout_config.setObjectName(u"verticalLayout_config")
         self.verticalLayout_config.setContentsMargins(0, 0, 0, 0)
         self.connectionGroup = QGroupBox(self.configPanel)
@@ -128,8 +130,8 @@ class Ui_main_window(object):
         self.formLayout_config = QFormLayout(self.connectionGroup)
         self.formLayout_config.setObjectName(u"formLayout_config")
         self.formLayout_config.setLabelAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
-        self.formLayout_config.setHorizontalSpacing(10)
-        self.formLayout_config.setVerticalSpacing(8)
+        self.formLayout_config.setHorizontalSpacing(8)
+        self.formLayout_config.setVerticalSpacing(5)
         self.refresh_button = QPushButton(self.connectionGroup)
         self.refresh_button.setObjectName(u"refresh_button")
 
@@ -228,8 +230,8 @@ class Ui_main_window(object):
         self.statusRowLayout.setObjectName(u"statusRowLayout")
         self.statusDot = QLabel(self.configPanel)
         self.statusDot.setObjectName(u"statusDot")
-        self.statusDot.setMinimumSize(QSize(12, 12))
-        self.statusDot.setMaximumSize(QSize(12, 12))
+        self.statusDot.setMinimumSize(QSize(8, 8))
+        self.statusDot.setMaximumSize(QSize(8, 8))
 
         self.statusRowLayout.addWidget(self.statusDot)
 
@@ -271,9 +273,9 @@ class Ui_main_window(object):
         self.sendFrame.setObjectName(u"sendFrame")
         self.sendFrame.setFrameShape(QFrame.Shape.NoFrame)
         self.horizontalLayout = QHBoxLayout(self.sendFrame)
-        self.horizontalLayout.setSpacing(10)
+        self.horizontalLayout.setSpacing(6)
         self.horizontalLayout.setObjectName(u"horizontalLayout")
-        self.horizontalLayout.setContentsMargins(12, 8, 12, 8)
+        self.horizontalLayout.setContentsMargins(0, 0, 0, 0)
         self.send_data_text = QTextEdit(self.sendFrame)
         self.send_data_text.setObjectName(u"send_data_text")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Fixed)
@@ -281,23 +283,23 @@ class Ui_main_window(object):
         sizePolicy.setVerticalStretch(0)
         sizePolicy.setHeightForWidth(self.send_data_text.sizePolicy().hasHeightForWidth())
         self.send_data_text.setSizePolicy(sizePolicy)
-        self.send_data_text.setMinimumSize(QSize(0, 40))
-        self.send_data_text.setMaximumSize(QSize(16777215, 72))
+        self.send_data_text.setMinimumSize(QSize(0, 32))
+        self.send_data_text.setMaximumSize(QSize(16777215, 36))
         self.send_data_text.setAcceptRichText(False)
 
         self.horizontalLayout.addWidget(self.send_data_text)
 
         self.indicate_button = QRadioButton(self.sendFrame)
         self.indicate_button.setObjectName(u"indicate_button")
-        self.indicate_button.setMinimumSize(QSize(18, 18))
-        self.indicate_button.setMaximumSize(QSize(18, 18))
+        self.indicate_button.setMinimumSize(QSize(14, 14))
+        self.indicate_button.setMaximumSize(QSize(14, 14))
         self.indicate_button.setCheckable(True)
 
         self.horizontalLayout.addWidget(self.indicate_button)
 
         self.send_button = QPushButton(self.sendFrame)
         self.send_button.setObjectName(u"send_button")
-        self.send_button.setMinimumSize(QSize(120, 40))
+        self.send_button.setMinimumSize(QSize(76, 32))
 
         self.horizontalLayout.addWidget(self.send_button)
 
@@ -306,7 +308,7 @@ class Ui_main_window(object):
 
         self.donateButton = QPushButton(self.centralwidget)
         self.donateButton.setObjectName(u"donateButton")
-        self.donateButton.setMinimumSize(QSize(0, 40))
+        self.donateButton.setMinimumSize(QSize(0, 32))
 
         self.gridLayout.addWidget(self.donateButton, 2, 1, 1, 1)
 
@@ -351,6 +353,7 @@ class Ui_main_window(object):
         self.menuHelp.addAction(self.actionHelp_2)
         self.menuHelp.addSeparator()
         self.menuHelp.addAction(self.actionCheck_for_updates)
+        self.menuHelp.addAction(self.actionLegal)
         self.menuHelp.addAction(self.actionAbout)
 
         self.retranslateUi(main_window)
@@ -395,6 +398,7 @@ class Ui_main_window(object):
         self.actionHelp_2.setShortcut(QCoreApplication.translate("main_window", u"F1", None))
 #endif // QT_CONFIG(shortcut)
         self.actionCheck_for_updates.setText(QCoreApplication.translate("main_window", u"Check for Updates", None))
+        self.actionLegal.setText(QCoreApplication.translate("main_window", u"Legal", None))
         self.actionAbout.setText(QCoreApplication.translate("main_window", u"About", None))
         self.terminalTitleLabel.setText(QCoreApplication.translate("main_window", u"Terminal", None))
         self.rxCountLabel.setText(QCoreApplication.translate("main_window", u"RX 0 B", None))
@@ -411,7 +415,7 @@ class Ui_main_window(object):
         self.label_30.setText(QCoreApplication.translate("main_window", u"Flow", None))
         self.label_27.setText(QCoreApplication.translate("main_window", u"Timeout", None))
         self.label.setText(QCoreApplication.translate("main_window", u"Line end", None))
-        self.start_button.setText(QCoreApplication.translate("main_window", u"CONNECT", None))
+        self.start_button.setText(QCoreApplication.translate("main_window", u"Connect", None))
         self.statusDot.setText("")
         self.status_label.setText(QCoreApplication.translate("main_window", u"Not connected", None))
         self.infoGroup.setTitle(QCoreApplication.translate("main_window", u"Device", None))
@@ -425,7 +429,7 @@ class Ui_main_window(object):
 #if QT_CONFIG(shortcut)
         self.send_button.setShortcut(QCoreApplication.translate("main_window", u"Ctrl+Return", None))
 #endif // QT_CONFIG(shortcut)
-        self.donateButton.setText(QCoreApplication.translate("main_window", u"\u2615  Support", None))
+        self.donateButton.setText(QCoreApplication.translate("main_window", u"Support Me :)", None))
         self.menuFile.setTitle(QCoreApplication.translate("main_window", u"File", None))
         self.menuEdit.setTitle(QCoreApplication.translate("main_window", u"Edit", None))
         self.menuSetup.setTitle(QCoreApplication.translate("main_window", u"Settings", None))

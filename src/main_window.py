@@ -13,10 +13,17 @@ import webbrowser
 
 from PySide6.QtCore import QEvent, Qt, QThread, QTimer
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QWidget,
+)
 
 from . import actions
-from .ansi import ansi_to_html
+from .ansi import AnsiHtmlConverter
 from .constants import (
     APP_DONATE_URL,
     BAUDRATE_LIST,
@@ -34,7 +41,12 @@ from .serial_ports import available_ports, display_name, port_details_by_device
 from .serial_worker import SerialReader
 from .settings_dialog import PreferencesDialog
 from .settings_store import SettingsStore
-from .theme import detect_ui_font, load_stylesheet
+from .theme import (
+    apply_windows_titlebar_theme,
+    detect_ui_font,
+    load_stylesheet,
+    resolve_theme,
+)
 from .translations import Translator
 from .ui_loader import load_ui_class
 
@@ -85,9 +97,15 @@ class MainWindow(QMainWindow):
         self._connected = False
         self._rx_bytes = 0
         self._tx_bytes = 0
+        self._ansi = AnsiHtmlConverter()
+        self._history: list[str] = []
+        self._history_index = -1
+        self._history_draft = ""
 
+        self._build_history_bar()
         self._populate_combos()
         self._wire_signals()
+        self.ui.send_data_text.document().setDocumentMargin(2)
         self.apply_appearance()
         self.apply_language()
         self.refresh_ports()
@@ -128,6 +146,7 @@ class MainWindow(QMainWindow):
         ui.clearButton.clicked.connect(self._clear_terminal)
         ui.donateButton.clicked.connect(lambda: webbrowser.open(APP_DONATE_URL))
         ui.send_data_text.installEventFilter(self)
+        ui.send_data_text.textChanged.connect(self._update_history_bar)
 
         ui.actionNew.triggered.connect(lambda: actions.new_terminal(self))
         ui.actionSave.triggered.connect(lambda: actions.save_terminal(self))
@@ -143,6 +162,7 @@ class MainWindow(QMainWindow):
         ui.actionPreferences.triggered.connect(self._open_preferences)
         ui.actionHelp_2.triggered.connect(lambda: actions.show_help(self))
         ui.actionAbout.triggered.connect(lambda: actions.show_about(self))
+        ui.actionLegal.triggered.connect(lambda: actions.show_legal(self))
         ui.actionCheck_for_updates.triggered.connect(lambda: actions.check_for_updates(self))
 
     # ------------------------------------------------------------------
@@ -158,7 +178,7 @@ class MainWindow(QMainWindow):
         stylesheet = load_stylesheet(
             theme=theme,
             font_family=ui_font,
-            font_size=10.5,
+            font_size=9.0,
             terminal_font=terminal_font,
             terminal_size=terminal_size,
         )
@@ -166,13 +186,15 @@ class MainWindow(QMainWindow):
         app = QApplication.instance()
         if app is not None:
             ui_font_obj = QFont(ui_font)
-            ui_font_obj.setPointSizeF(10.5)
+            ui_font_obj.setPointSizeF(9.0)
             app.setFont(ui_font_obj)
             app.setStyleSheet(stylesheet)
 
         # Keep the rich-text document consistent with the terminal font.
         document = self.ui.data_textEdit.document()
         document.setDefaultFont(QFont(terminal_font, terminal_size))
+
+        apply_windows_titlebar_theme(self, resolve_theme(theme) == "dark")
 
     def apply_language(self) -> None:
         """Retranslate all user-visible strings for the active language."""
@@ -200,6 +222,7 @@ class MainWindow(QMainWindow):
         ui.actionAdvanced_View.setText(tr("action.advanced_view"))
         ui.actionHelp_2.setText(tr("action.help"))
         ui.actionAbout.setText(tr("action.about"))
+        ui.actionLegal.setText(tr("action.legal"))
         ui.actionCheck_for_updates.setText(tr("action.check_updates"))
 
         ui.connectionGroup.setTitle(tr("group.connection"))
@@ -337,6 +360,7 @@ class MainWindow(QMainWindow):
         self._set_status("disconnected")
         self.ui.start_button.setText(self.translator.tr("button.connect"))
         self.ui.options_textEdit.setPlainText("Disconnected.")
+        self._ansi.reset()
 
     def _on_serial_error(self, message: str) -> None:
         if not self._connected:
@@ -376,7 +400,7 @@ class MainWindow(QMainWindow):
         cursor = edit.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         edit.setTextCursor(cursor)
-        edit.insertHtml(ansi_to_html(text))
+        edit.insertHtml(self._ansi.convert(text))
         edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
         self._update_counters()
 
@@ -397,10 +421,10 @@ class MainWindow(QMainWindow):
             return
 
         text = self.ui.send_data_text.toPlainText()
-        if not text:
-            return
         ending = _LINE_ENDINGS.get(self.ui.lineEnd_comboBox.currentText(), b"")
         payload = text.encode("utf-8") + ending
+        if not payload:
+            return
         try:
             self._serial.write(payload)
             self._serial.flush()
@@ -411,6 +435,17 @@ class MainWindow(QMainWindow):
         self._tx_bytes += len(payload)
         self._update_counters()
         self._blink_indicator()
+
+        if text:
+            if text in self._history:
+                self._history.remove(text)
+            self._history.append(text)
+            if len(self._history) > 50:
+                self._history = self._history[-50:]
+        self._history_index = -1
+        self._history_draft = ""
+        self.ui.send_data_text.clear()
+        self._update_history_bar()
 
     def _blink_indicator(self) -> None:
         self.ui.indicate_button.setChecked(True)
@@ -433,19 +468,23 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     def _clear_terminal(self) -> None:
         self.ui.data_textEdit.clear()
+        self._ansi.reset()
 
     def _clear_buffers(self) -> None:
         self.ui.data_textEdit.clear()
         self.ui.send_data_text.clear()
+        self._ansi.reset()
 
     def _reset_terminal(self) -> None:
         self.ui.data_textEdit.clear()
         self.ui.send_data_text.clear()
+        self._ansi.reset()
         self.reset_counters()
 
     def reset_counters(self) -> None:
         self._rx_bytes = 0
         self._tx_bytes = 0
+        self._ansi = AnsiHtmlConverter()
         self._update_counters()
 
     # ------------------------------------------------------------------
@@ -483,12 +522,93 @@ class MainWindow(QMainWindow):
         widget.update()
 
     # ------------------------------------------------------------------
+    # Command history & suggestions
+    # ------------------------------------------------------------------
+    def _build_history_bar(self) -> None:
+        self._history_bar = QWidget(self)
+        self._history_bar.setObjectName("historyBar")
+        layout = QHBoxLayout(self._history_bar)
+        layout.setContentsMargins(0, 2, 0, 0)
+        layout.setSpacing(5)
+        layout.addStretch()
+        self._history_layout = layout
+        self._history_bar.setVisible(False)
+        self.ui.terminalLayout.addWidget(self._history_bar)
+
+    def _update_history_bar(self) -> None:
+        while self._history_layout.count() > 1:
+            item = self._history_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+
+        if not self._history:
+            self._history_bar.setVisible(False)
+            return
+
+        query = self.ui.send_data_text.toPlainText().strip().lower()
+        recent = list(reversed(self._history))
+        if query:
+            matches = [cmd for cmd in recent if query in cmd.lower()]
+            candidates = matches if matches else recent
+        else:
+            candidates = recent
+
+        for cmd in candidates[:6]:
+            label = cmd.replace("\n", " ")
+            if len(label) > 28:
+                label = label[:27] + "…"
+            chip = QPushButton(label, self._history_bar)
+            chip.setObjectName("historyChip")
+            chip.setToolTip(cmd)
+            chip.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            chip.clicked.connect(lambda _checked=False, c=cmd: self._apply_history_text(c))
+            self._history_layout.insertWidget(self._history_layout.count() - 1, chip)
+
+        self._history_bar.setVisible(True)
+
+    def _apply_history_text(self, text: str) -> None:
+        edit = self.ui.send_data_text
+        edit.setPlainText(text)
+        cursor = edit.textCursor()
+        cursor.movePosition(cursor.MoveOperation.End)
+        edit.setTextCursor(cursor)
+        edit.setFocus()
+
+    def _navigate_history(self, direction: int) -> bool:
+        if not self._history:
+            return False
+        if direction < 0:  # Up
+            if self._history_index == -1:
+                self._history_draft = self.ui.send_data_text.toPlainText()
+                self._history_index = len(self._history) - 1
+            elif self._history_index > 0:
+                self._history_index -= 1
+            self._apply_history_text(self._history[self._history_index])
+            return True
+        if self._history_index == -1:
+            return False
+        if self._history_index < len(self._history) - 1:
+            self._history_index += 1
+            self._apply_history_text(self._history[self._history_index])
+        else:
+            self._history_index = -1
+            self._apply_history_text(self._history_draft)
+        return True
+
+    # ------------------------------------------------------------------
     # Qt overrides
     # ------------------------------------------------------------------
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 (Qt naming)
         if obj is self.ui.send_data_text and event.type() == QEvent.Type.KeyPress:
-            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            key = event.key()
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
                 self._send_data()
+                return True
+            if key == Qt.Key.Key_Up and self._navigate_history(-1):
+                return True
+            if key == Qt.Key.Key_Down and self._navigate_history(1):
                 return True
         return super().eventFilter(obj, event)
 

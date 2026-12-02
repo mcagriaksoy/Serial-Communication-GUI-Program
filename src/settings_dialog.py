@@ -5,7 +5,9 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QDialog
 
+from .constants import DEFAULT_THEME
 from .settings_store import SettingsStore
+from .theme import apply_windows_titlebar_theme, resolve_theme
 from .ui_loader import load_ui_class
 
 _THEME_ORDER = ["system", "dark", "light"]
@@ -25,6 +27,9 @@ class PreferencesDialog(QDialog):
 
         self._populate()
         self.ui.buttonBox.accepted.connect(self._on_accept)
+        apply_windows_titlebar_theme(
+            self, resolve_theme(self._settings.get("theme", DEFAULT_THEME)) == "dark"
+        )
 
     # -- helpers -----------------------------------------------------------
     def _populate(self) -> None:

@@ -23,7 +23,7 @@ APP_RELEASES_URL = f"{APP_URL}/releases"
 APP_TAGS_API = f"https://api.github.com/repos/{APP_REPO}/tags"
 APP_DONATE_URL = "https://buymeacoffee.com/mcagriaksoy"
 
-APP_VERSION = "1.9.1"
+APP_VERSION = "1.9.2"
 # Kept for backwards compatibility with code importing ``__version__``.
 __version__ = APP_VERSION
 
@@ -84,7 +84,7 @@ FLOW_CONTROL_LIST = ["None", "Xon/Xoff", "RTS/CTS", "DSR/DTR"]
 LINE_ENDING_LIST = ["None", "LF", "CR", "CRLF"]
 
 DEFAULT_FONT_FAMILY = "Monospace"
-DEFAULT_FONT_SIZE = 11
+DEFAULT_FONT_SIZE = 9
 DEFAULT_THEME = "system"
 
 DEFAULT_SETTINGS = {

@@ -49,7 +49,7 @@ native Qt interface.
 - **Complete serial configuration** — baud rate, data bits, parity, stop bits, flow control, timeout and line ending.
 - **Real terminal** — scrollable output with ANSI colour support and optional timestamps.
 - **Live statistics** — RX/TX byte counters and connected-device details.
-- **Comfortable sending** — multi-line input, Enter to send, configurable CR/LF handling.
+- **Comfortable sending** — Enter to send (including empty line endings), auto-clear on send, `↑`/`↓` command history and clickable suggestion chips.
 - **Save your logs** — write terminal output to a text file at any time.
 - **Make it yours** — dark/light themes, English/Turkish UI, terminal font and size.
 - **Distraction-free mode** — Basic View hides the configuration panel.
@@ -80,8 +80,8 @@ Download the latest build from
 
 | File | Description |
 | --- | --- |
-| `AFCOM_Client_v1.9.1_win64_setup.exe` | Per-user installer — Start Menu shortcut, optional desktop shortcut, clean uninstall |
-| `AFCOM_v1.9.1_portable_win64.exe` | Portable single-file executable — no installation required |
+| `AFCOM_Client_v1.x.x_win64_setup.exe` | Per-user installer — Start Menu shortcut, optional desktop shortcut, clean uninstall |
+| `AFCOM_v1.x.x_portable_win64.exe` | Portable single-file executable — no installation required |
 
 The installer does **not** require administrator rights. Windows 10 or newer is
 recommended; Windows 11 is fully supported.
@@ -120,7 +120,7 @@ Debian/Ubuntu releases).
 
 1. Connect your device and click **⟳ Scan ports**.
 2. Select the port and match the serial settings to your device.
-3. Click **CONNECT**. The status dot turns green when the port is open.
+3. Click **Connect**. The status dot turns green when the port is open.
 4. Type a command in the send box and press **Enter** (or click **Send**).
 5. Incoming data appears in the terminal. Use **File → Save As…** to keep a log.
 
@@ -143,7 +143,8 @@ flow control** — the most common configuration for development boards.
 
 | Shortcut | Action |
 | --- | --- |
-| `Enter` in the send box | Send the current data |
+| `Enter` in the send box | Send the current data (or line ending if empty) |
+| `↑` / `↓` in the send box | Navigate previously sent commands |
 | `Ctrl+Enter` | Send (from the Send button shortcut) |
 | `Ctrl+A` | Select all terminal text |
 | `Ctrl+C` | Copy selected terminal text |
@@ -156,6 +157,7 @@ flow control** — the most common configuration for development boards.
 - **Connection → Reset Terminal** clears both buffers and resets the RX/TX counters.
 - **View → Basic View** hides the side panel for a wider terminal.
 - **Help → Check for Updates** compares your version with the latest GitHub tag.
+- **Help → Legal** shows license and third-party library notices.
 - Preferences are stored per user:
   - Windows: `%APPDATA%\AFCOM\settings.json`
   - macOS: `~/Library/Application Support/AFCOM/settings.json`
@@ -249,8 +251,8 @@ python scripts/build_windows.py
 On Windows, compile the installer with Inno Setup after the portable build:
 
 ```powershell
-ISCC.exe /DVersion=1.9.1 `
-  /DSourceExe=dist\AFCOM_v1.9.1_portable_win64.exe `
+ISCC.exe /DVersion=1.x.x `
+  /DSourceExe=dist\AFCOM_v1.x.x_portable_win64.exe `
   /DOutputDir=release-artifacts installer\afcom.iss
 ```
 
@@ -263,12 +265,12 @@ tag without the leading `v`.
 ```bash
 # 1. Bump APP_VERSION, commit and push master
 git add -A
-git commit -m "Release v1.9.1"
+git commit -m "Release v1.x.x"
 git push origin master
 
 # 2. Tag the same commit and push the tag
-git tag v1.9.1
-git push origin v1.9.1
+git tag v1.x.x
+git push origin v1.x.x
 ```
 
 Pushing a `v*` tag runs two GitHub Actions workflows:
@@ -283,7 +285,7 @@ Pushing a `v*` tag runs two GitHub Actions workflows:
 Every released executable receives a signed **build-provenance attestation**:
 
 ```bash
-gh attestation verify AFCOM_v1.9.1_portable_win64.exe \
+gh attestation verify AFCOM_v1.x.x_portable_win64.exe \
   --repo mcagriaksoy/Serial-Communication-GUI-Program
 ```
 

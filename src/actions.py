@@ -22,7 +22,9 @@ from .constants import (
     APP_TAGS_API,
     APP_URL,
     APP_VERSION,
+    DEFAULT_THEME,
 )
+from .theme import apply_windows_titlebar_theme, resolve_theme
 from .ui_loader import load_ui_class
 
 
@@ -135,6 +137,56 @@ def show_help(window) -> None:
     ui.setupUi(dialog)
     ui.helpTitleLabel.setText(APP_NAME)
     ui.helpTextEdit.setHtml(_HELP_HTML)
+    theme = window.settings.get("theme", DEFAULT_THEME)
+    apply_windows_titlebar_theme(dialog, resolve_theme(theme) == "dark")
+    dialog.exec()
+
+
+_LEGAL_HTML = f"""
+<h2>{APP_NAME} — Legal &amp; Third-Party Notices</h2>
+<p><b>Version:</b> {APP_VERSION}<br>
+<b>Author:</b> {APP_AUTHOR}<br>
+<b>Repository:</b> <a href="{APP_URL}">{APP_URL}</a></p>
+
+<h3>Application License</h3>
+<p>{APP_NAME} is free software: you can redistribute it and/or modify it under
+the terms of the <b>GNU General Public License v3.0 (GPLv3)</b> as published by
+the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version.</p>
+<p>This program is distributed in the hope that it will be useful, but
+<b>WITHOUT ANY WARRANTY</b>; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public
+License for more details.</p>
+
+<h3>Third-Party Libraries</h3>
+<ul>
+  <li><b>PySide6 (Qt for Python)</b> — Licensed under the
+      <b>GNU Lesser General Public License v3.0 (LGPLv3)</b> (or Qt Commercial
+      License). Copyright &copy; The Qt Company Ltd.</li>
+  <li><b>pySerial</b> — Licensed under the <b>BSD 3-Clause License</b>.
+      Provides cross-platform serial port access.</li>
+  <li><b>Python Standard Library</b> — Licensed under the
+      <b>Python Software Foundation License (PSFL)</b>.</li>
+</ul>
+
+<h3>Privacy &amp; Network Usage</h3>
+<p>{APP_NAME} operates locally on your device and does not collect, log, or
+transmit serial port data or telemetry. Network requests are only initiated when
+you explicitly select <i>Check for Updates</i> (which queries the GitHub Tags
+API) or open external project/support links.</p>
+"""
+
+
+def show_legal(window) -> None:
+    dialog = QDialog(window)
+    ui_class = load_ui_class("help", "Ui_HelpDialog")
+    ui = ui_class()
+    ui.setupUi(dialog)
+    dialog.setWindowTitle("Legal")
+    ui.helpTitleLabel.setText(f"{APP_NAME} — Legal")
+    ui.helpTextEdit.setHtml(_LEGAL_HTML)
+    theme = window.settings.get("theme", DEFAULT_THEME)
+    apply_windows_titlebar_theme(dialog, resolve_theme(theme) == "dark")
     dialog.exec()
 
 

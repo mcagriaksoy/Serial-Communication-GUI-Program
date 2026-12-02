@@ -16,9 +16,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.ansi import ansi_to_html, strip_ansi_codes
+from src.ansi import AnsiHtmlConverter, ansi_to_html, strip_ansi_codes
 from src.constants import DEFAULT_SETTINGS
 from src.serial_ports import display_name, port_names
+from src.serial_worker import _PARTIAL_ESCAPE_RE
 from src.settings_store import SettingsStore
 from src.theme import load_stylesheet, resolve_theme
 from src.translations import Translator
@@ -49,6 +50,30 @@ def test_ansi_to_html_converts_newlines():
 def test_ansi_to_html_preserves_leading_and_repeated_spaces():
     assert ansi_to_html("  Project  BOOM") == "&nbsp;&nbsp;Project&nbsp;&nbsp;BOOM"
     assert ansi_to_html("Project BOOM") == "Project BOOM"
+
+
+def test_ansi_converter_persists_style_across_chunks():
+    conv = AnsiHtmlConverter()
+    first = conv.convert("\x1b[33m")
+    second = conv.convert("[flood] hello\x1b[0m")
+    assert "[33m" not in first
+    assert 'color:#e5c07b' in second
+    assert "[flood] hello" in second
+    assert second.endswith("</span>")
+
+
+def test_ansi_converter_strips_non_sgr_sequences():
+    html = ansi_to_html("\x1b[2K\x1b[33m[flood]\x1b[0m")
+    assert "[2K" not in html
+    assert 'color:#e5c07b' in html
+    assert "[flood]" in html
+
+
+def test_partial_escape_regex_catches_trailing_esc():
+    assert _PARTIAL_ESCAPE_RE.search("hello\x1b") is not None
+    assert _PARTIAL_ESCAPE_RE.search("hello\x1b[") is not None
+    assert _PARTIAL_ESCAPE_RE.search("hello\x1b[33") is not None
+    assert _PARTIAL_ESCAPE_RE.search("hello\x1b[33m") is None
 
 
 # --------------------------------------------------------------------------

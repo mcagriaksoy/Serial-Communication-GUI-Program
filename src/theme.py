@@ -23,64 +23,64 @@ _THEME_FILE = UI_DIR / "theme.qss"
 # Adwaita palettes (colours taken from libadwaita's default style)
 # ---------------------------------------------------------------------------
 LIGHT_PALETTE = {
-    "window_bg": "#fafafa",
-    "headerbar_bg": "#f5f4f3",
+    "window_bg": "#f6f5f4",
+    "headerbar_bg": "#ebebeb",
     "card_bg": "#ffffff",
     "view_bg": "#ffffff",
     "field_bg": "#ffffff",
-    "border": "rgba(0, 0, 0, 0.12)",
-    "border_strong": "rgba(0, 0, 0, 0.22)",
-    "fg": "#1d1d1d",
-    "dim": "#6e6e6e",
-    "dim_disabled": "#b0b0b0",
+    "border": "rgba(0, 0, 0, 0.14)",
+    "border_strong": "rgba(0, 0, 0, 0.24)",
+    "fg": "#2e3436",
+    "dim": "#5e5c64",
+    "dim_disabled": "#9a9996",
     "accent": "#3584e4",
     "accent_hover": "#4a90e2",
     "accent_active": "#1c71d8",
     "accent_fg": "#ffffff",
-    "btn_bg": "#f6f5f4",
-    "btn_hover": "#efeeec",
-    "btn_active": "#e6e4e2",
-    "btn_border": "rgba(0, 0, 0, 0.12)",
-    "btn_disabled": "rgba(0, 0, 0, 0.05)",
-    "hover": "rgba(0, 0, 0, 0.06)",
+    "btn_bg": "#eeeeec",
+    "btn_hover": "#e4e4e1",
+    "btn_active": "#d6d6d2",
+    "btn_border": "rgba(0, 0, 0, 0.14)",
+    "btn_disabled": "rgba(0, 0, 0, 0.04)",
+    "hover": "rgba(0, 0, 0, 0.05)",
     "terminal_bg": "#1e1e1e",
-    "terminal_fg": "#ffffff",
-    "scroll": "rgba(0, 0, 0, 0.25)",
-    "scroll_hover": "rgba(0, 0, 0, 0.45)",
-    "success": "#2ec27e",
+    "terminal_fg": "#eeeeec",
+    "scroll": "rgba(0, 0, 0, 0.22)",
+    "scroll_hover": "rgba(0, 0, 0, 0.40)",
+    "success": "#26a269",
     "danger": "#e01b24",
     "danger_hover": "#c01c28",
-    "warning": "#f5c211",
+    "warning": "#e5a50a",
 }
 
 DARK_PALETTE = {
     "window_bg": "#242424",
-    "headerbar_bg": "#2e2e2e",
+    "headerbar_bg": "#2b2b2b",
     "card_bg": "#303030",
     "view_bg": "#1e1e1e",
-    "field_bg": "#1e1e1e",
-    "border": "rgba(255, 255, 255, 0.12)",
-    "border_strong": "rgba(255, 255, 255, 0.22)",
-    "fg": "#ffffff",
-    "dim": "#9a9a9a",
-    "dim_disabled": "#5f5f5f",
-    "accent": "#78aeed",
-    "accent_hover": "#8bbbf0",
-    "accent_active": "#69a1e6",
-    "accent_fg": "#0b0b0b",
-    "btn_bg": "#3a3a3a",
-    "btn_hover": "#454545",
-    "btn_active": "#2e2e2e",
+    "field_bg": "#2a2a2a",
+    "border": "rgba(255, 255, 255, 0.11)",
+    "border_strong": "rgba(255, 255, 255, 0.20)",
+    "fg": "#eeeeec",
+    "dim": "#9a9996",
+    "dim_disabled": "#5e5c64",
+    "accent": "#3584e4",
+    "accent_hover": "#4a90e2",
+    "accent_active": "#1c71d8",
+    "accent_fg": "#ffffff",
+    "btn_bg": "#383838",
+    "btn_hover": "#424242",
+    "btn_active": "#2c2c2c",
     "btn_border": "rgba(255, 255, 255, 0.10)",
-    "btn_disabled": "rgba(255, 255, 255, 0.05)",
-    "hover": "rgba(255, 255, 255, 0.08)",
+    "btn_disabled": "rgba(255, 255, 255, 0.04)",
+    "hover": "rgba(255, 255, 255, 0.07)",
     "terminal_bg": "#1e1e1e",
-    "terminal_fg": "#ffffff",
-    "scroll": "rgba(255, 255, 255, 0.25)",
-    "scroll_hover": "rgba(255, 255, 255, 0.45)",
-    "success": "#33d17a",
-    "danger": "#ff7b63",
-    "danger_hover": "#ff9384",
+    "terminal_fg": "#eeeeec",
+    "scroll": "rgba(255, 255, 255, 0.22)",
+    "scroll_hover": "rgba(255, 255, 255, 0.40)",
+    "success": "#2ec27e",
+    "danger": "#c01c28",
+    "danger_hover": "#e01b24",
     "warning": "#f5c211",
 }
 
@@ -194,10 +194,44 @@ def resolve_theme(theme: str) -> str:
     return theme if theme in _PALETTES else "light"
 
 
+def apply_windows_titlebar_theme(widget, dark: bool) -> None:
+    """Set the Windows DWM title bar to dark or light mode (no-op elsewhere)."""
+    if not sys.platform.startswith("win") or widget is None:
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        hwnd = int(widget.winId())
+        if not hwnd:
+            return
+        dwmapi = ctypes.windll.dwmapi
+        value = ctypes.c_int(1 if dark else 0)
+        for attr in (20, 19):
+            res = dwmapi.DwmSetWindowAttribute(
+                wintypes.HWND(hwnd),
+                ctypes.c_uint(attr),
+                ctypes.byref(value),
+                ctypes.sizeof(value),
+            )
+            if res == 0:
+                break
+
+        caption = ctypes.c_uint(0x002B2B2B if dark else 0xFFFFFFFF)
+        dwmapi.DwmSetWindowAttribute(
+            wintypes.HWND(hwnd),
+            ctypes.c_uint(35),  # DWMWA_CAPTION_COLOR (Windows 11 22H2+)
+            ctypes.byref(caption),
+            ctypes.sizeof(caption),
+        )
+    except Exception:
+        pass
+
+
 def load_stylesheet(
     theme: str = "light",
     font_family: str | None = None,
-    font_size: float = 10.5,
+    font_size: float = 9.0,
     terminal_font: str | None = None,
     terminal_size: int | None = None,
 ) -> str:

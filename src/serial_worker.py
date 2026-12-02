@@ -21,7 +21,7 @@ except ImportError:  # pragma: no cover
 
 # A trailing, possibly incomplete ANSI escape sequence is withheld until the
 # next read so that colour codes are not split across two emissions.
-_PARTIAL_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*$")
+_PARTIAL_ESCAPE_RE = re.compile(r"\x1b(?:\[[0-9;?]*)?$")
 
 
 class SerialReader(QObject):
