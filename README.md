@@ -56,6 +56,8 @@ native Qt interface.
 - **Save your logs** — write terminal output to a text file at any time.
 - **Make it yours** — dark/light themes, English/Turkish UI, terminal font and size.
 - **Distraction-free mode** — Basic View hides the configuration panel.
+- **Quick Scripts & drag-and-drop Flow** — one-click reusable scripts with multi-line commands, non-blocking `#delay <ms>`, and a visual Sequence Builder (`▶ Flow`) to chain scripts, delays, custom sends and terminal clears (with optional repeat loop).
+- **Independent terminal theme** — toggle the terminal between light and dark directly from the header (`☀` / `☾`), regardless of the app theme.
 - **No telemetry, no account, no cloud** — everything runs locally.
 
 ## Screenshots
@@ -73,6 +75,48 @@ native Qt interface.
   <br>
   <em>English and Turkish interfaces are included.</em>
 </p>
+
+## Quick Scripts & Flow (Sequence Builder)
+
+Unlike basic serial terminals that only send one manual line at a time, **AFCOM**
+includes reusable **Quick Scripts** and a drag-and-drop **Flow / Sequence Builder**
+right above the send box — ideal for board bring-up, AT command sequences, sensor
+polling, and repeatable hardware tests.
+
+### Quick Scripts (one-click macros)
+
+- **Left-click** a filled script button (e.g. `Status`, `Reset`) to send it immediately using the active line ending and encoding.
+- **Left-click** an empty dashed slot (or **`+`**) to create a new script — add as many slots as you need.
+- **Right-click** any slot to **Run**, **Edit…**, **Clear**, or **Delete slot**.
+- All scripts are saved automatically in your user `settings.json`.
+
+Scripts support **multiple lines**, `# comment` lines, and **non-blocking delays** (`#delay <ms>`, up to 60 seconds):
+
+```text
+# Reboot module and check readiness
+AT+RST
+#delay 1000
+AT+STATUS?
+#delay 250
+AT+TELEMETRY=ON
+```
+
+### Flow / Sequence Builder (`▶ Flow`)
+
+Click **`▶ Flow`** (aligned directly above **`Send`**) to chain scripts and
+built-in actions like puzzle blocks:
+
+<p align="center">
+  <img src="img/screenshot-sequence.png" alt="AFCOM Sequence Builder (Flow)" width="680">
+</p>
+
+- **Available Blocks** — pick any of your saved Quick Scripts, plus built-in blocks:
+  - **Delay (`ms`)** — non-blocking pause (up to `60 000 ms`)
+  - **Send text** — inline custom command without creating a script slot
+  - **Clear terminal** — clears the screen between test cycles
+- **Drag to reorder** — arrange steps freely by dragging them inside the sequence list. Double-click a **Delay** or **Send** step to edit it.
+- **Repeat (loop)** — optionally loop the entire sequence continuously until you click **■ Stop** or disconnect.
+- **Safe execution** — runs asynchronously on Qt timers so the UI never freezes, and stops automatically if the serial port disconnects.
 
 ## Install
 

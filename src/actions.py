@@ -115,30 +115,98 @@ def show_about(window) -> None:
         QDesktopServices.openUrl(QUrl(APP_URL))
 
 
-_HELP_HTML = f"""
-<h2>{APP_NAME} — Help</h2>
-<p>AFCOM is a serial (COM port) communication client. Use it to talk to
-microcontrollers, sensors, modems and any other device that exposes a serial
-interface.</p>
+_HELP_HTML_EN = """
+<p>AFCOM is a cross-platform serial (COM port) client for talking to
+microcontrollers, sensors, modems and development boards.</p>
+
 <h3>Getting started</h3>
 <ol>
-  <li>Connect your device and press <b>Scan ports</b> to refresh the list.</li>
-  <li>Select the <b>Port</b> and configure baud rate, data bits, parity, stop
-      bits and flow control to match your device.</li>
-  <li>Press <b>CONNECT</b>. Received data appears in the terminal.</li>
-  <li>Type into the send box and press <b>Enter</b> (or click <b>Send</b>).</li>
+  <li>Connect your device and click <b>Scan ports</b>.</li>
+  <li>Select the <b>Port</b> and match baud rate, data bits, parity, stop bits
+      and flow control (default <b>115200 8-N-1</b>).</li>
+  <li>Click <b>Connect</b>. Incoming data appears with ANSI colour support.</li>
+  <li>Type in the send box and press <b>Enter</b> (or click <b>Send</b>).</li>
 </ol>
-<h3>Tips</h3>
+
+<h3>Quick Scripts (Macros)</h3>
 <ul>
-  <li><b>Save / Save As</b> write the terminal contents to a text file.</li>
-  <li><b>Clear Buffers</b> empties the terminal and the send box.</li>
-  <li><b>Basic View</b> hides the configuration panel for a distraction-free
-      terminal.</li>
-  <li>Preferences let you switch theme, language and terminal font.</li>
+  <li>Click a script button above the send box to run it immediately.</li>
+  <li>Click an empty slot or <b>+</b> to add a new script; right-click to
+      <b>Run</b>, <b>Edit</b>, <b>Clear</b> or <b>Delete</b>.</li>
+  <li>Scripts support multiple lines, <code># comment</code> lines and
+      <code>#delay 500</code> (non-blocking pause in ms, up to 60 s).</li>
+  <li>Click <b>▶ Flow</b> to open the drag-and-drop <b>Sequence Builder</b>
+      and chain scripts, delays, custom commands and terminal clears (with
+      optional repeat loop).</li>
 </ul>
+
+<h3>Keyboard shortcuts</h3>
+<ul>
+  <li><b>Enter</b> / <b>Ctrl+Enter</b> — send data</li>
+  <li><b>↑</b> / <b>↓</b> — browse command history</li>
+  <li><b>Ctrl+A</b> / <b>Ctrl+C</b> — select all / copy terminal text</li>
+</ul>
+
+<h3>Useful features</h3>
+<ul>
+  <li><b>☀ / ☾</b> next to <b>Clear</b> toggles only the terminal theme.</li>
+  <li><b>View → Basic View</b> hides the configuration panel.</li>
+  <li><b>Settings → Preferences</b> configures app &amp; terminal theme, font,
+      max lines, auto-scroll, line wrap, encoding, timestamps, local echo and
+      remembering the last port &amp; baud rate.</li>
+  <li><b>File → Save / Save As</b> writes terminal output to a text file.</li>
+</ul>
+
 <h3>Legal</h3>
-<p>This application uses Qt for Python (PySide6), licensed under LGPLv3.
-AFCOM itself is released under the GNU General Public License v3.</p>
+<p>Released under <b>GPLv3</b>. Uses PySide6 &amp; shiboken6 (LGPLv3) and
+pySerial (BSD 3-Clause). See <b>Help → Legal</b> for full notices.</p>
+"""
+
+_HELP_HTML_TR = """
+<p>AFCOM; mikrodenetleyiciler, sensörler, modemler ve geliştirme kartlarıyla
+haberleşmek için çok platformlu bir seri port (COM) istemcisidir.</p>
+
+<h3>Başlarken</h3>
+<ol>
+  <li>Cihazınızı bağlayın ve <b>Portları tara</b> butonuna tıklayın.</li>
+  <li><b>Port</b> seçin; baud, veri biti, parite, dur biti ve akış kontrolü
+      ayarlarını cihazınıza göre eşleştirin (varsayılan <b>115200 8-N-1</b>).</li>
+  <li><b>Bağlan</b> butonuna tıklayın. Gelen veriler ANSI renkleriyle gösterilir.</li>
+  <li>Gönderme kutusuna yazıp <b>Enter</b>'a basın (veya <b>Gönder</b>'e tıklayın).</li>
+</ol>
+
+<h3>Hızlı Scriptler (Makrolar)</h3>
+<ul>
+  <li>Gönderme kutusu üstündeki bir script butonuna tıklayarak anında çalıştırın.</li>
+  <li>Boş bir alana veya <b>+</b> butonuna tıklayarak yeni script ekleyin; sağ tık
+      menüsünden <b>Çalıştır</b>, <b>Düzenle</b>, <b>Temizle</b> veya <b>Sil</b> seçin.</li>
+  <li>Scriptler çok satırlı komut, <code># yorum</code> ve
+      <code>#delay 500</code> (ms bekleme, maks. 60 sn) destekler.</li>
+  <li><b>▶ Akış</b> butonuna tıklayarak sürükle-bırak <b>Akış Oluşturucu</b>'yu
+      açıp scriptleri, beklemeleri, özel komutları ve terminal temizlemeyi art
+      arda zincirleyebilirsiniz (isteğe bağlı döngü ile).</li>
+</ul>
+
+<h3>Klavye kısayolları</h3>
+<ul>
+  <li><b>Enter</b> / <b>Ctrl+Enter</b> — veri gönder</li>
+  <li><b>↑</b> / <b>↓</b> — komut geçmişinde gezin</li>
+  <li><b>Ctrl+A</b> / <b>Ctrl+C</b> — tümünü seç / kopyala</li>
+</ul>
+
+<h3>Faydalı özellikler</h3>
+<ul>
+  <li><b>Temizle</b> yanındaki <b>☀ / ☾</b> butonu sadece terminal temasını değiştirir.</li>
+  <li><b>Görünüm → Basit Görünüm</b> yan paneli gizler.</li>
+  <li><b>Ayarlar → Tercihler</b> üzerinden tema, yazı tipi, maks. satır,
+      otomatik kaydırma, satır sarma, kodlama, zaman damgası, local echo ve
+      son port/baud hatırlama ayarlarını yapabilirsiniz.</li>
+  <li><b>Dosya → Kaydet / Farklı Kaydet</b> terminal çıktısını metin dosyasına yazar.</li>
+</ul>
+
+<h3>Yasal Bilgiler</h3>
+<p><b>GPLv3</b> lisansı ile dağıtılır. PySide6 &amp; shiboken6 (LGPLv3) ve
+pySerial (BSD 3-Clause) kullanır. Ayrıntılar için <b>Yardım → Yasal Bilgiler</b>.</p>
 """
 
 
@@ -147,8 +215,10 @@ def show_help(window) -> None:
     ui_class = load_ui_class("help", "Ui_HelpDialog")
     ui = ui_class()
     ui.setupUi(dialog)
-    ui.helpTitleLabel.setText(APP_NAME)
-    ui.helpTextEdit.setHtml(_HELP_HTML)
+    is_tr = window.settings.get("language", "en") == "tr"
+    dialog.setWindowTitle("Yardım" if is_tr else "Help")
+    ui.helpTitleLabel.setText(f"{APP_NAME} — {'Yardım' if is_tr else 'Help'}")
+    ui.helpTextEdit.setHtml(_HELP_HTML_TR if is_tr else _HELP_HTML_EN)
     theme = window.settings.get("theme", DEFAULT_THEME)
     apply_windows_titlebar_theme(dialog, resolve_theme(theme) == "dark")
     dialog.exec()

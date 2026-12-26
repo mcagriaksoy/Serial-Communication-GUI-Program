@@ -82,6 +82,9 @@ __pycache__/
 build/
 dist/
 
+# Runtime user settings (dev checkout)
+src/settings.json
+
 # Qt/PyInstaller
 *.spec.bak
 

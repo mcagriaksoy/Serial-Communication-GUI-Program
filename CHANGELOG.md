@@ -7,19 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-27
+
 ### Added
 - `develop` + `main` branching workflow documented in `CONTRIBUTING.md`.
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `ruff`, `pytest`, and package build checks.
 - Dependabot configuration (`.github/dependabot.yml`) targeting `develop`.
 - GitHub issue templates, pull request template, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and `CHANGELOG.md`.
-- `.pre-commit-config.yaml` and expanded unit tests for `serial_worker` and `actions`.
-- Quick Scripts (macro) bar with 4 persistent slots, multi-line command execution, and non-blocking `#delay <ms>` support.
+- `.pre-commit-config.yaml` and expanded unit tests for `serial_worker`, `actions`, and `macros`.
+- Quick Scripts (macro) bar with dynamic `+` slot creation, multi-line command execution, and non-blocking `#delay <ms>` support (capped at 60 s).
+- Drag-and-drop **Sequence Builder (`▶ Flow`)** with `Delay`, `Send text`, `Clear terminal`, and optional repeat loop.
+- Expanded `PreferencesDialog` (terminal theme, max lines, auto-scroll, line wrap, encoding, timestamp format, remember port/baud, local echo, restore defaults).
+- Independent terminal light/dark theme toggle (`☀` / `☾`) in the terminal header.
 
 ### Changed
 - Consolidated packaging metadata (`AFCOM`) and tool configuration into `pyproject.toml` and removed `setup.py`.
+- Replaced AFCOM logo (`img/icon.png`, `ui/icon.ico`) with the new **AF** icon and refreshed `README.md` + screenshots.
+- Fixed Light theme terminal palette (`#ffffff` / `#1e1e1e`), blurry About icon, duplicate Help title, and added Turkish Help content.
+- Hardened `check_for_updates` (size limit, schema validation, HTML escaping), added `SerialReader` chunk batching, and preferred venv Python in `ui_loader`.
+- Silenced harmless Linux XDG Desktop Portal warning when running from source.
 
 ### Removed
-- Obsolete and duplicate files (`gitignore`, `Serial-Communication-GUI-Program.pyproject.user`, `src/icon.ico`, `img/icon.ico`, `src/Conversion_script.txt`, `ui/Convert_All.bat`).
+- Obsolete and duplicate files (`gitignore`, `Serial-Communication-GUI-Program.pyproject.user`, `Serial-Communication-GUI-Program.pyproject`, `.prettierrc`, `src/icon.ico`, `img/icon.ico`, `src/Conversion_script.txt`, `ui/Convert_All.bat`, `ui/config.ui`, `ui/resource/play.svg`, and tracked `src/settings.json`).
 
 ## [1.9.2] - 2026-12-02
 

@@ -23,7 +23,7 @@ APP_RELEASES_URL = f"{APP_URL}/releases"
 APP_TAGS_API = f"https://api.github.com/repos/{APP_REPO}/tags"
 APP_DONATE_URL = "https://buymeacoffee.com/mcagriaksoy"
 
-APP_VERSION = "1.9.2"
+APP_VERSION = "1.9.3"
 # Kept for backwards compatibility with code importing ``__version__``.
 __version__ = APP_VERSION
 
@@ -105,4 +105,6 @@ DEFAULT_SETTINGS = {
     "timestamp_format": "ms",
     "local_echo": False,
     "macros": DEFAULT_MACROS,
+    "sequence": [],
+    "sequence_repeat": False,
 }

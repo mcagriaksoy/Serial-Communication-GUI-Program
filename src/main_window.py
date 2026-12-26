@@ -41,7 +41,8 @@ from .constants import (
     TIMEOUT_LIST,
 )
 from .macro_dialog import MacroDialog
-from .macros import normalize_macros, parse_macro_script
+from .macros import expand_sequence, normalize_macros, normalize_sequence, parse_macro_script
+from .sequence_dialog import SequenceDialog
 from .serial_ports import available_ports, display_name, port_details_by_device
 from .serial_worker import SerialReader
 from .settings_dialog import PreferencesDialog
@@ -107,6 +108,8 @@ class MainWindow(QMainWindow):
         self._history_index = -1
         self._history_draft = ""
         self._macros: list[dict[str, str]] = normalize_macros(settings.get("macros"))
+        self._sequence: list[dict] = normalize_sequence(settings.get("sequence"))
+        self._sequence_repeat: bool = bool(settings.get("sequence_repeat", False))
         self._macro_buttons: list[QPushButton] = []
         self._macro_run_token = 0
 
@@ -690,6 +693,15 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._macro_add_btn)
 
         layout.addStretch()
+
+        self._seq_btn = QPushButton(f"▶ {self.translator.tr('seq.button')}", self._macro_bar)
+        self._seq_btn.setObjectName("macroFlowButton")
+        self._seq_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._seq_btn.setMinimumSize(76, 32)
+        self._seq_btn.setToolTip(self.translator.tr("seq.tooltip"))
+        self._seq_btn.clicked.connect(self._open_sequence_dialog)
+        layout.addWidget(self._seq_btn)
+
         self._macro_layout = layout
         self._macro_buttons = []
         self.ui.terminalLayout.addWidget(self._macro_bar)
@@ -701,6 +713,9 @@ class MainWindow(QMainWindow):
         tr = self.translator.tr
         self._macro_label.setText(tr("label.scripts"))
         self._macro_add_btn.setToolTip(tr("macro.add_tooltip"))
+        if hasattr(self, "_seq_btn"):
+            self._seq_btn.setText(f"▶ {tr('seq.button')}")
+            self._seq_btn.setToolTip(tr("seq.tooltip"))
 
         for btn in self._macro_buttons:
             self._macro_layout.removeWidget(btn)
@@ -781,6 +796,43 @@ class MainWindow(QMainWindow):
         self.settings.save()
         self._refresh_macro_bar()
 
+    def _open_sequence_dialog(self) -> None:
+        dialog = SequenceDialog(
+            macros=self._macros,
+            sequence=self._sequence,
+            repeat=self._sequence_repeat,
+            translator=self.translator,
+            on_save=self._save_sequence,
+            on_run=self._run_sequence,
+            on_stop=self._stop_sequence,
+            theme=self.settings.get("theme", DEFAULT_THEME),
+            parent=self,
+        )
+        dialog.exec()
+
+    def _save_sequence(self, sequence: list[dict], repeat: bool) -> None:
+        self._sequence = normalize_sequence(sequence)
+        self._sequence_repeat = bool(repeat)
+        self.settings.set("sequence", self._sequence)
+        self.settings.set("sequence_repeat", self._sequence_repeat)
+        self.settings.save()
+
+    def _stop_sequence(self) -> None:
+        self._macro_run_token += 1
+
+    def _run_sequence(self, sequence: list[dict], repeat: bool) -> None:
+        if not self._connected or self._serial is None:
+            QMessageBox.information(
+                self, "Not connected", self.translator.tr("macro.not_connected")
+            )
+            return
+        steps = expand_sequence(sequence, self._macros)
+        if not steps:
+            return
+        self._macro_run_token += 1
+        token = self._macro_run_token
+        self._execute_macro_steps(steps, 0, token, repeat=repeat)
+
     def _run_macro(self, index: int) -> None:
         if not self._connected or self._serial is None:
             QMessageBox.information(
@@ -795,22 +847,33 @@ class MainWindow(QMainWindow):
         token = self._macro_run_token
         self._execute_macro_steps(steps, 0, token)
 
-    def _execute_macro_steps(self, steps: list, pos: int, token: int) -> None:
+    def _execute_macro_steps(
+        self, steps: list, pos: int, token: int, repeat: bool = False
+    ) -> None:
         if token != self._macro_run_token or not self._connected or self._serial is None:
             return
         if pos >= len(steps):
+            if repeat and steps:
+                QTimer.singleShot(
+                    50, lambda: self._execute_macro_steps(steps, 0, token, repeat=True)
+                )
             return
 
         kind, value = steps[pos]
         if kind == "delay":
             QTimer.singleShot(
-                int(value), lambda: self._execute_macro_steps(steps, pos + 1, token)
+                int(value),
+                lambda: self._execute_macro_steps(steps, pos + 1, token, repeat=repeat),
             )
+            return
+        if kind == "clear":
+            self._clear_terminal()
+            self._execute_macro_steps(steps, pos + 1, token, repeat=repeat)
             return
 
         if not self._write_serial(str(value)):
             return
-        self._execute_macro_steps(steps, pos + 1, token)
+        self._execute_macro_steps(steps, pos + 1, token, repeat=repeat)
 
     def _navigate_history(self, direction: int) -> bool:
         if not self._history:

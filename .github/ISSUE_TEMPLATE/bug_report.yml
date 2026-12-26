@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: AFCOM version
-      placeholder: "e.g. 1.9.2"
+      placeholder: "e.g. 1.9.3"
     validations:
       required: true
   - type: dropdown

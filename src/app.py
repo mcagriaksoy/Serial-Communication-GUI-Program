@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sys
 
+from PySide6.QtCore import QLoggingCategory
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -26,11 +27,16 @@ def run(argv: list[str] | None = None) -> int:
     ensure_generated()
 
     # Set metadata before constructing QApplication so Linux's XDG Desktop
-    # Portal registers the app ID once instead of warning on a second attempt.
+    # Portal registers the app ID once.
     QGuiApplication.setApplicationName(APP_NAME)
     QGuiApplication.setApplicationDisplayName(APP_NAME)
     QGuiApplication.setApplicationVersion(APP_VERSION)
-    QGuiApplication.setDesktopFileName("afcom")
+    if sys.platform.startswith("linux"):
+        QLoggingCategory.setFilterRules("qt.qpa.services.warning=false")
+        if getattr(sys, "frozen", False):
+            QGuiApplication.setDesktopFileName("afcom")
+    else:
+        QGuiApplication.setDesktopFileName("afcom")
 
     app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
 

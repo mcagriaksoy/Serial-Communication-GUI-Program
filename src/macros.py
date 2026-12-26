@@ -63,3 +63,59 @@ def normalize_macros(raw: Any, min_count: int = MACRO_SLOT_COUNT) -> List[dict[s
         items.append({"name": name, "script": script})
 
     return items
+
+
+def normalize_sequence(raw: Any) -> List[dict[str, Any]]:
+    """Return a clean list of sequence step dictionaries."""
+    if not isinstance(raw, list):
+        return []
+    steps: List[dict[str, Any]] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        kind = entry.get("type")
+        if kind == "macro":
+            name = str(entry.get("name", "")).strip()
+            if name:
+                steps.append({"type": "macro", "name": name})
+        elif kind == "delay":
+            try:
+                ms = min(max(1, int(entry.get("ms", 500))), MAX_DELAY_MS)
+            except (TypeError, ValueError):
+                ms = 500
+            steps.append({"type": "delay", "ms": ms})
+        elif kind == "send":
+            text = str(entry.get("text", ""))
+            if text:
+                steps.append({"type": "send", "text": text})
+        elif kind == "clear":
+            steps.append({"type": "clear"})
+    return steps
+
+
+def expand_sequence(
+    sequence: List[dict[str, Any]],
+    macros: List[dict[str, str]],
+) -> List[MacroStep]:
+    """Expand a sequence definition into flat executable steps."""
+    by_name = {m["name"]: m["script"] for m in macros}
+    steps: List[MacroStep] = []
+    for entry in sequence:
+        kind = entry.get("type")
+        if kind == "macro":
+            script = by_name.get(entry.get("name", ""), "")
+            steps.extend(parse_macro_script(script))
+        elif kind == "delay":
+            try:
+                ms = min(int(entry.get("ms", 0)), MAX_DELAY_MS)
+            except (TypeError, ValueError):
+                ms = 0
+            if ms > 0:
+                steps.append(("delay", ms))
+        elif kind == "send":
+            text = str(entry.get("text", ""))
+            if text:
+                steps.append(("send", text))
+        elif kind == "clear":
+            steps.append(("clear", None))
+    return steps

@@ -307,6 +307,22 @@ QPushButton#macroAddButton:hover {
     border-color: @accent;
 }
 
+QPushButton#macroFlowButton {
+    background-color: transparent;
+    color: @accent;
+    border: 1px solid @accent;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-width: 76px;
+    min-height: 22px;
+    font-weight: 600;
+}
+
+QPushButton#macroFlowButton:hover {
+    background-color: @accent;
+    color: @accent_fg;
+}
+
 /* Donate: flat quiet action. */
 QPushButton#donateButton {
     background-color: transparent;
