@@ -31,18 +31,18 @@ def _is_frozen() -> bool:
 
 
 def _uic_command() -> list[str] | None:
-    executable = shutil.which("pyside6-uic")
-    if executable:
-        return [executable]
+    # Prefer the active Python environment's PySide6 module over global PATH.
     try:
         import PySide6.scripts.pyside_tool  # noqa: F401
+        return [
+            sys.executable,
+            "-c",
+            "from PySide6.scripts.pyside_tool import uic; import sys; sys.exit(uic())",
+        ]
     except Exception:
-        return None
-    return [
-        sys.executable,
-        "-c",
-        "from PySide6.scripts.pyside_tool import uic; import sys; sys.exit(uic())",
-    ]
+        pass
+    executable = shutil.which("pyside6-uic")
+    return [executable] if executable else None
 
 
 def _normalize_generated(path: Path) -> None:

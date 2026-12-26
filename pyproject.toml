@@ -1,3 +1,65 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "AFCOM"
+dynamic = ["version"]
+description = "AFCOM - a PySide6 serial communication GUI client."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Mehmet Cagri Aksoy" }]
+requires-python = ">=3.9"
+dependencies = [
+    "PySide6>=6.6",
+    "pyserial>=3.5",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Terminals :: Serial",
+]
+
+[project.urls]
+Source = "https://github.com/mcagriaksoy/Serial-Communication-GUI-Program"
+Releases = "https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/releases"
+"Bug Tracker" = "https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/issues"
+
+[project.scripts]
+afcom = "src.app:run"
+
+[tool.setuptools.dynamic]
+version = { attr = "src.constants.APP_VERSION" }
+
+[tool.setuptools.packages.find]
+include = ["src*", "ui*"]
+
+[tool.setuptools.package-data]
+ui = ["*.ui", "*.qss", "*.qrc", "*.ico", "*.png", "resource/*.svg"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+exclude = [
+    "build",
+    "dist",
+    "ui/resources_rc.py",
+    "ui/main_window.py",
+    "ui/settings.py",
+    "ui/help.py",
+]
+
+[tool.ruff.lint]
+select = ["E9", "F"]

@@ -166,13 +166,14 @@ QPushButton:checked {
 
 QPushButton:disabled {
     background-color: @btn_disabled;
-    color: @dim_disabled;
-    border-color: transparent;
+    color: @dim;
+    border-color: @border;
 }
 
 /* Suggested action: Adwaita blue button. */
 QPushButton#start_button,
-QPushButton#send_button {
+QPushButton#send_button,
+QPushButton#primaryButton {
     background-color: @accent;
     color: @accent_fg;
     border: 1px solid transparent;
@@ -185,12 +186,14 @@ QPushButton#start_button {
 }
 
 QPushButton#start_button:hover,
-QPushButton#send_button:hover {
+QPushButton#send_button:hover,
+QPushButton#primaryButton:hover {
     background-color: @accent_hover;
 }
 
 QPushButton#start_button:pressed,
-QPushButton#send_button:pressed {
+QPushButton#send_button:pressed,
+QPushButton#primaryButton:pressed {
     background-color: @accent_active;
 }
 
@@ -212,6 +215,28 @@ QPushButton#clearButton {
     padding: 3px 8px;
 }
 
+QPushButton#terminalThemeToggle {
+    background-color: @btn_bg;
+    color: @fg;
+    border: 1px solid @border;
+    border-radius: 11px;
+    padding: 1px 8px;
+    min-width: 34px;
+    min-height: 18px;
+    font-size: 11px;
+}
+
+QPushButton#terminalThemeToggle:hover {
+    background-color: @btn_hover;
+    border-color: @accent;
+}
+
+QPushButton#terminalThemeToggle:checked {
+    background-color: #2b2b2b;
+    color: #eeeeec;
+    border-color: @border_strong;
+}
+
 QPushButton#historyChip {
     background-color: @card_bg;
     color: @dim;
@@ -230,6 +255,72 @@ QPushButton#historyChip:hover {
 
 QPushButton#historyChip:pressed {
     background-color: @btn_active;
+}
+
+/* Quick Scripts (macro) slots. */
+QLabel#macroLabel {
+    color: @dim;
+    font-weight: 500;
+    padding-right: 2px;
+}
+
+QPushButton#macroChip {
+    background-color: @card_bg;
+    color: @fg;
+    border: 1px solid @border_strong;
+    border-radius: 5px;
+    padding: 2px 10px;
+    min-height: 16px;
+    font-weight: 500;
+}
+
+QPushButton#macroChip[empty="true"] {
+    background-color: transparent;
+    color: @dim;
+    border: 1px dashed @border;
+    font-weight: 400;
+}
+
+QPushButton#macroChip:hover {
+    background-color: @btn_hover;
+    color: @fg;
+    border-color: @accent;
+}
+
+QPushButton#macroChip:pressed {
+    background-color: @btn_active;
+}
+
+QPushButton#macroAddButton {
+    background-color: transparent;
+    color: @dim;
+    border: 1px dashed @border;
+    border-radius: 5px;
+    padding: 2px 7px;
+    min-height: 16px;
+    font-weight: 600;
+}
+
+QPushButton#macroAddButton:hover {
+    background-color: @btn_hover;
+    color: @fg;
+    border-color: @accent;
+}
+
+QPushButton#macroFlowButton {
+    background-color: transparent;
+    color: @accent;
+    border: 1px solid @accent;
+    border-radius: 6px;
+    padding: 4px 10px;
+    min-width: 76px;
+    min-height: 22px;
+    font-weight: 600;
+}
+
+QPushButton#macroFlowButton:hover {
+    background-color: @accent;
+    color: @accent_fg;
 }
 
 /* Donate: flat quiet action. */
@@ -313,8 +404,9 @@ QComboBox:on {
 }
 
 QComboBox:disabled {
-    color: @dim_disabled;
+    color: @dim;
     background-color: @btn_disabled;
+    border-color: @border;
 }
 
 QComboBox::drop-down {
@@ -400,6 +492,7 @@ QDoubleSpinBox::down-arrow {
 
 QCheckBox,
 QRadioButton {
+    background: transparent;
     color: @fg;
     spacing: 6px;
 }

@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'main_window.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.9.0
+## Created by: Qt User Interface Compiler version 6.12.0
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -429,7 +429,7 @@ class Ui_main_window(object):
 #if QT_CONFIG(shortcut)
         self.send_button.setShortcut(QCoreApplication.translate("main_window", u"Ctrl+Return", None))
 #endif // QT_CONFIG(shortcut)
-        self.donateButton.setText(QCoreApplication.translate("main_window", u"Support Me :)", None))
+        self.donateButton.setText(QCoreApplication.translate("main_window", u"Support", None))
         self.menuFile.setTitle(QCoreApplication.translate("main_window", u"File", None))
         self.menuEdit.setTitle(QCoreApplication.translate("main_window", u"Edit", None))
         self.menuSetup.setTitle(QCoreApplication.translate("main_window", u"Settings", None))

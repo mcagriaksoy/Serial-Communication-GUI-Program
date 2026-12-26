@@ -8,11 +8,13 @@ Keeping the logic here keeps the window controller focused on wiring.
 
 from __future__ import annotations
 
+import html
 import json
+import re
 import urllib.request
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 from .constants import (
@@ -23,6 +25,7 @@ from .constants import (
     APP_URL,
     APP_VERSION,
     DEFAULT_THEME,
+    ICON_PATH,
 )
 from .theme import apply_windows_titlebar_theme, resolve_theme
 from .ui_loader import load_ui_class
@@ -87,13 +90,22 @@ def show_about(window) -> None:
         f"<p>Version {APP_VERSION}</p>"
         f"<p>A free, cross-platform serial (COM) port client for sending and "
         f"receiving data.</p>"
-        f"<p>Author: {APP_AUTHOR}<br>"
-        f'<a href="{APP_URL}">{APP_URL}</a></p>'
+        f"<p>Author: {APP_AUTHOR}</p>"
         f"<p>Released under the GNU General Public License v3.</p>"
     )
     box = QMessageBox(window)
     box.setWindowTitle("About")
-    box.setIcon(QMessageBox.Icon.Information)
+    if ICON_PATH.exists():
+        # Use QIcon (not QPixmap on .ico directly) so Qt picks the high-res
+        # frame instead of upscaling the 16x16 entry, and stays sharp on HiDPI.
+        icon = QIcon(str(ICON_PATH))
+        dpr = window.devicePixelRatioF() if window is not None else 1.0
+        target = int(round(64 * dpr))
+        pixmap = icon.pixmap(target, target)
+        pixmap.setDevicePixelRatio(dpr)
+        box.setIconPixmap(pixmap)
+    else:
+        box.setIcon(QMessageBox.Icon.Information)
     box.setTextFormat(Qt.TextFormat.RichText)
     box.setText(text)
     open_link = box.addButton("Open project page", QMessageBox.ButtonRole.ActionRole)
@@ -103,30 +115,98 @@ def show_about(window) -> None:
         QDesktopServices.openUrl(QUrl(APP_URL))
 
 
-_HELP_HTML = f"""
-<h2>{APP_NAME} — Help</h2>
-<p>AFCOM is a serial (COM port) communication client. Use it to talk to
-microcontrollers, sensors, modems and any other device that exposes a serial
-interface.</p>
+_HELP_HTML_EN = """
+<p>AFCOM is a cross-platform serial (COM port) client for talking to
+microcontrollers, sensors, modems and development boards.</p>
+
 <h3>Getting started</h3>
 <ol>
-  <li>Connect your device and press <b>Scan ports</b> to refresh the list.</li>
-  <li>Select the <b>Port</b> and configure baud rate, data bits, parity, stop
-      bits and flow control to match your device.</li>
-  <li>Press <b>CONNECT</b>. Received data appears in the terminal.</li>
-  <li>Type into the send box and press <b>Enter</b> (or click <b>Send</b>).</li>
+  <li>Connect your device and click <b>Scan ports</b>.</li>
+  <li>Select the <b>Port</b> and match baud rate, data bits, parity, stop bits
+      and flow control (default <b>115200 8-N-1</b>).</li>
+  <li>Click <b>Connect</b>. Incoming data appears with ANSI colour support.</li>
+  <li>Type in the send box and press <b>Enter</b> (or click <b>Send</b>).</li>
 </ol>
-<h3>Tips</h3>
+
+<h3>Quick Scripts (Macros)</h3>
 <ul>
-  <li><b>Save / Save As</b> write the terminal contents to a text file.</li>
-  <li><b>Clear Buffers</b> empties the terminal and the send box.</li>
-  <li><b>Basic View</b> hides the configuration panel for a distraction-free
-      terminal.</li>
-  <li>Preferences let you switch theme, language and terminal font.</li>
+  <li>Click a script button above the send box to run it immediately.</li>
+  <li>Click an empty slot or <b>+</b> to add a new script; right-click to
+      <b>Run</b>, <b>Edit</b>, <b>Clear</b> or <b>Delete</b>.</li>
+  <li>Scripts support multiple lines, <code># comment</code> lines and
+      <code>#delay 500</code> (non-blocking pause in ms, up to 60 s).</li>
+  <li>Click <b>▶ Flow</b> to open the drag-and-drop <b>Sequence Builder</b>
+      and chain scripts, delays, custom commands and terminal clears (with
+      optional repeat loop).</li>
 </ul>
+
+<h3>Keyboard shortcuts</h3>
+<ul>
+  <li><b>Enter</b> / <b>Ctrl+Enter</b> — send data</li>
+  <li><b>↑</b> / <b>↓</b> — browse command history</li>
+  <li><b>Ctrl+A</b> / <b>Ctrl+C</b> — select all / copy terminal text</li>
+</ul>
+
+<h3>Useful features</h3>
+<ul>
+  <li><b>☀ / ☾</b> next to <b>Clear</b> toggles only the terminal theme.</li>
+  <li><b>View → Basic View</b> hides the configuration panel.</li>
+  <li><b>Settings → Preferences</b> configures app &amp; terminal theme, font,
+      max lines, auto-scroll, line wrap, encoding, timestamps, local echo and
+      remembering the last port &amp; baud rate.</li>
+  <li><b>File → Save / Save As</b> writes terminal output to a text file.</li>
+</ul>
+
 <h3>Legal</h3>
-<p>This application uses Qt for Python (PySide6), licensed under LGPLv3.
-AFCOM itself is released under the GNU General Public License v3.</p>
+<p>Released under <b>GPLv3</b>. Uses PySide6 &amp; shiboken6 (LGPLv3) and
+pySerial (BSD 3-Clause). See <b>Help → Legal</b> for full notices.</p>
+"""
+
+_HELP_HTML_TR = """
+<p>AFCOM; mikrodenetleyiciler, sensörler, modemler ve geliştirme kartlarıyla
+haberleşmek için çok platformlu bir seri port (COM) istemcisidir.</p>
+
+<h3>Başlarken</h3>
+<ol>
+  <li>Cihazınızı bağlayın ve <b>Portları tara</b> butonuna tıklayın.</li>
+  <li><b>Port</b> seçin; baud, veri biti, parite, dur biti ve akış kontrolü
+      ayarlarını cihazınıza göre eşleştirin (varsayılan <b>115200 8-N-1</b>).</li>
+  <li><b>Bağlan</b> butonuna tıklayın. Gelen veriler ANSI renkleriyle gösterilir.</li>
+  <li>Gönderme kutusuna yazıp <b>Enter</b>'a basın (veya <b>Gönder</b>'e tıklayın).</li>
+</ol>
+
+<h3>Hızlı Scriptler (Makrolar)</h3>
+<ul>
+  <li>Gönderme kutusu üstündeki bir script butonuna tıklayarak anında çalıştırın.</li>
+  <li>Boş bir alana veya <b>+</b> butonuna tıklayarak yeni script ekleyin; sağ tık
+      menüsünden <b>Çalıştır</b>, <b>Düzenle</b>, <b>Temizle</b> veya <b>Sil</b> seçin.</li>
+  <li>Scriptler çok satırlı komut, <code># yorum</code> ve
+      <code>#delay 500</code> (ms bekleme, maks. 60 sn) destekler.</li>
+  <li><b>▶ Akış</b> butonuna tıklayarak sürükle-bırak <b>Akış Oluşturucu</b>'yu
+      açıp scriptleri, beklemeleri, özel komutları ve terminal temizlemeyi art
+      arda zincirleyebilirsiniz (isteğe bağlı döngü ile).</li>
+</ul>
+
+<h3>Klavye kısayolları</h3>
+<ul>
+  <li><b>Enter</b> / <b>Ctrl+Enter</b> — veri gönder</li>
+  <li><b>↑</b> / <b>↓</b> — komut geçmişinde gezin</li>
+  <li><b>Ctrl+A</b> / <b>Ctrl+C</b> — tümünü seç / kopyala</li>
+</ul>
+
+<h3>Faydalı özellikler</h3>
+<ul>
+  <li><b>Temizle</b> yanındaki <b>☀ / ☾</b> butonu sadece terminal temasını değiştirir.</li>
+  <li><b>Görünüm → Basit Görünüm</b> yan paneli gizler.</li>
+  <li><b>Ayarlar → Tercihler</b> üzerinden tema, yazı tipi, maks. satır,
+      otomatik kaydırma, satır sarma, kodlama, zaman damgası, local echo ve
+      son port/baud hatırlama ayarlarını yapabilirsiniz.</li>
+  <li><b>Dosya → Kaydet / Farklı Kaydet</b> terminal çıktısını metin dosyasına yazar.</li>
+</ul>
+
+<h3>Yasal Bilgiler</h3>
+<p><b>GPLv3</b> lisansı ile dağıtılır. PySide6 &amp; shiboken6 (LGPLv3) ve
+pySerial (BSD 3-Clause) kullanır. Ayrıntılar için <b>Yardım → Yasal Bilgiler</b>.</p>
 """
 
 
@@ -135,8 +215,10 @@ def show_help(window) -> None:
     ui_class = load_ui_class("help", "Ui_HelpDialog")
     ui = ui_class()
     ui.setupUi(dialog)
-    ui.helpTitleLabel.setText(APP_NAME)
-    ui.helpTextEdit.setHtml(_HELP_HTML)
+    is_tr = window.settings.get("language", "en") == "tr"
+    dialog.setWindowTitle("Yardım" if is_tr else "Help")
+    ui.helpTitleLabel.setText(f"{APP_NAME} — {'Yardım' if is_tr else 'Help'}")
+    ui.helpTextEdit.setHtml(_HELP_HTML_TR if is_tr else _HELP_HTML_EN)
     theme = window.settings.get("theme", DEFAULT_THEME)
     apply_windows_titlebar_theme(dialog, resolve_theme(theme) == "dark")
     dialog.exec()
@@ -160,7 +242,7 @@ License for more details.</p>
 
 <h3>Third-Party Libraries</h3>
 <ul>
-  <li><b>PySide6 (Qt for Python)</b> — Licensed under the
+  <li><b>PySide6 &amp; shiboken6 (Qt for Python)</b> — Licensed under the
       <b>GNU Lesser General Public License v3.0 (LGPLv3)</b> (or Qt Commercial
       License). Copyright &copy; The Qt Company Ltd.</li>
   <li><b>pySerial</b> — Licensed under the <b>BSD 3-Clause License</b>.
@@ -168,6 +250,9 @@ License for more details.</p>
   <li><b>Python Standard Library</b> — Licensed under the
       <b>Python Software Foundation License (PSFL)</b>.</li>
 </ul>
+
+<p>All third-party runtime libraries above are compatible with the
+<b>GPLv3</b> license.</p>
 
 <h3>Privacy &amp; Network Usage</h3>
 <p>{APP_NAME} operates locally on your device and does not collect, log, or
@@ -193,35 +278,58 @@ def show_legal(window) -> None:
 # ---------------------------------------------------------------------------
 # Updates
 # ---------------------------------------------------------------------------
+_MAX_UPDATE_RESPONSE_BYTES = 256 * 1024
+_VERSION_RE = re.compile(r"^[0-9][0-9A-Za-z.\-+]*$")
+
+
+def _extract_latest_version(tags) -> str | None:
+    """Safely extract and validate the newest version string from GitHub tags."""
+    if not isinstance(tags, list) or not tags:
+        return None
+    first = tags[0]
+    if not isinstance(first, dict):
+        return None
+    raw = str(first.get("name", "")).lstrip("v").strip()
+    if not raw or not _VERSION_RE.match(raw):
+        return None
+    return raw
+
+
 def check_for_updates(window) -> None:
     """Compare the newest GitHub tag with the running version."""
     try:
         request = urllib.request.Request(APP_TAGS_API, headers={"User-Agent": APP_NAME})
         with urllib.request.urlopen(request, timeout=6) as response:
-            tags = json.load(response)
+            raw_bytes = response.read(_MAX_UPDATE_RESPONSE_BYTES + 1)
+        if len(raw_bytes) > _MAX_UPDATE_RESPONSE_BYTES:
+            raise ValueError("Update response exceeded size limit.")
+        tags = json.loads(raw_bytes.decode("utf-8"))
     except Exception as exc:  # network, JSON, etc.
         QMessageBox.warning(
             window, "Check for Updates", f"Could not check for updates:\n{exc}"
         )
         return
 
-    if not isinstance(tags, list) or not tags:
+    latest = _extract_latest_version(tags)
+    if latest is None:
         QMessageBox.information(window, "Check for Updates", "No releases were found.")
         return
 
-    latest = str(tags[0].get("name", "")).lstrip("v")
     if latest == APP_VERSION:
         QMessageBox.information(
             window, "Check for Updates", f"You are running the latest version ({APP_VERSION})."
         )
         return
 
+    safe_latest = html.escape(latest)
+    safe_current = html.escape(APP_VERSION)
     box = QMessageBox(window)
     box.setWindowTitle("Update available")
     box.setIcon(QMessageBox.Icon.Information)
+    box.setTextFormat(Qt.TextFormat.RichText)
     box.setText(
-        f"A newer version is available: <b>{latest}</b><br>"
-        f"You are running <b>{APP_VERSION}</b>."
+        f"A newer version is available: <b>{safe_latest}</b><br>"
+        f"You are running <b>{safe_current}</b>."
     )
     download = box.addButton("Open download page", QMessageBox.ButtonRole.AcceptRole)
     box.addButton(QMessageBox.StandardButton.Close)

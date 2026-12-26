@@ -1,35 +1,57 @@
-## Contributing to Serial Communication GUI Program
-Thank you for your interest in contributing to the Serial Communication GUI Program! Your contributions are valuable and help improve the project.
+# Contributing to AFCOM
 
-## How to Contribute
-Fork the Repository: Start by forking the Serial-Communication-GUI-Program repository to your own GitHub account.
-Clone the Repository: Clone your forked repository to your local machine using the following command:
-git clone https://github.com/your-username/Serial-Communication-GUI-Program.git
+Thank you for your interest in contributing to **AFCOM** (Serial Communication GUI Program)!
 
-## Create a New Branch: 
+## Branching Strategy
 
-Create a new branch for your feature or bug fix:
-git checkout -b my-feature
+This repository follows a **`main` + `develop`** workflow:
 
-## Make Changes: 
+- `main`: Always reflects the latest stable release. Changes only enter `main` via a release PR from `develop`.
+- `develop`: Active integration branch for upcoming releases. All feature and bug-fix PRs should target `develop`.
+- Topic branches: Create short-lived branches from `develop`, e.g. `feat/hex-view`, `fix/baudrate-reset`, `docs/readme`.
 
-Make your desired changes to the codebase. You can add new features, fix bugs, or improve existing functionality.
-Commit Your Changes: Commit your changes with a descriptive commit message:
-git commit -m "Add feature: XYZ"
+## Development Setup
 
-## Push to Your Fork:
-Push your changes to your forked repository:
+```bash
+git clone https://github.com/mcagriaksoy/Serial-Communication-GUI-Program.git
+cd Serial-Communication-GUI-Program
+git checkout develop
 
-git push origin my-feature
+python3 -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt pytest ruff build
+```
 
-## Create a Pull Request:
-Go to the Serial-Communication-GUI-Program repository on GitHub and create a pull request from your branch to the master branch.
+## Making Changes
+
+1. Create a new branch from `develop`:
+   ```bash
+   git checkout -b feat/my-feature develop
+   ```
+2. Make your changes and run the local checks:
+   ```bash
+   ruff check src test
+   pytest -q
+   ```
+3. Commit with a clear message (e.g. `feat: add XYZ`, `fix: handle empty port list`).
+4. Push your branch and open a Pull Request targeting **`develop`**.
+
+## Release Process (Maintainers)
+
+1. Update `APP_VERSION` in `src/constants.py` and `CHANGELOG.md` on `develop`.
+2. Open a Pull Request from `develop` to `main` and wait for CI to pass.
+3. After merging into `main`, tag the release (must match `APP_VERSION`):
+   ```bash
+   git checkout main
+   git pull origin main
+   git tag -a v1.9.3 -m "Release v1.9.3"
+   git push origin v1.9.3
+   ```
+   Pushing the tag triggers the GitHub Release (Windows portable + installer) and PyPI workflows automatically.
 
 ## Guidelines
-Follow the code of conduct.
-Ensure your code follows the project’s style and conventions.
-Write clear commit messages.
-Test your changes thoroughly.
 
-## Questions or Feedback?
-If you have any questions or need assistance, feel free to reach out. We appreciate your contributions! 🚀
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Keep pull requests focused and small.
+- Add or update unit tests in `test/` when changing core logic.
+- Do not edit generated UI files directly without updating the source `.ui`/`.qrc` files and running `python ui/build_ui.py`.

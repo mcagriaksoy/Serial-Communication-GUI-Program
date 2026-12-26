@@ -131,6 +131,24 @@ def test_stylesheet_has_no_unresolved_tokens(theme):
     assert not re.search(r"@[a-z_]+", qss)
 
 
+def test_terminal_theme_follows_app_and_supports_override():
+    light_qss = load_stylesheet(theme="light")
+    light_term = light_qss.split("QTextEdit#data_textEdit")[1].split("}")[0]
+    assert "background-color: #ffffff;" in light_term
+
+    dark_qss = load_stylesheet(theme="dark")
+    dark_term = dark_qss.split("QTextEdit#data_textEdit")[1].split("}")[0]
+    assert "background-color: #1e1e1e;" in dark_term
+
+    override_qss = load_stylesheet(theme="light", terminal_theme="dark")
+    term_block = override_qss.split("QTextEdit#data_textEdit")[1].split("}")[0]
+    assert "background-color: #1e1e1e;" in term_block
+
+    override_light_qss = load_stylesheet(theme="dark", terminal_theme="light")
+    term_light_block = override_light_qss.split("QTextEdit#data_textEdit")[1].split("}")[0]
+    assert "background-color: #ffffff;" in term_light_block
+
+
 # --------------------------------------------------------------------------
 # serial ports
 # --------------------------------------------------------------------------

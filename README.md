@@ -16,8 +16,11 @@
   <a href="#license">
     <img src="https://img.shields.io/badge/license-GPL--3.0-2f81f7" alt="GPL-3.0 license">
   </a>
+  <a href="https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/mcagriaksoy/Serial-Communication-GUI-Program/ci.yml?branch=develop&label=CI" alt="CI status">
+  </a>
   <a href="https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/mcagriaksoy/Serial-Communication-GUI-Program/release.yml?label=build" alt="Build status">
+    <img src="https://img.shields.io/github/actions/workflow/status/mcagriaksoy/Serial-Communication-GUI-Program/release.yml?label=release%20build" alt="Release build status">
   </a>
   <a href="https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/issues">
     <img src="https://img.shields.io/github/issues/mcagriaksoy/Serial-Communication-GUI-Program" alt="Issues">
@@ -53,6 +56,8 @@ native Qt interface.
 - **Save your logs** — write terminal output to a text file at any time.
 - **Make it yours** — dark/light themes, English/Turkish UI, terminal font and size.
 - **Distraction-free mode** — Basic View hides the configuration panel.
+- **Quick Scripts & drag-and-drop Flow** — one-click reusable scripts with multi-line commands, non-blocking `#delay <ms>`, and a visual Sequence Builder (`▶ Flow`) to chain scripts, delays, custom sends and terminal clears (with optional repeat loop).
+- **Independent terminal theme** — toggle the terminal between light and dark directly from the header (`☀` / `☾`), regardless of the app theme.
 - **No telemetry, no account, no cloud** — everything runs locally.
 
 ## Screenshots
@@ -70,6 +75,48 @@ native Qt interface.
   <br>
   <em>English and Turkish interfaces are included.</em>
 </p>
+
+## Quick Scripts & Flow (Sequence Builder)
+
+Unlike basic serial terminals that only send one manual line at a time, **AFCOM**
+includes reusable **Quick Scripts** and a drag-and-drop **Flow / Sequence Builder**
+right above the send box — ideal for board bring-up, AT command sequences, sensor
+polling, and repeatable hardware tests.
+
+### Quick Scripts (one-click macros)
+
+- **Left-click** a filled script button (e.g. `Status`, `Reset`) to send it immediately using the active line ending and encoding.
+- **Left-click** an empty dashed slot (or **`+`**) to create a new script — add as many slots as you need.
+- **Right-click** any slot to **Run**, **Edit…**, **Clear**, or **Delete slot**.
+- All scripts are saved automatically in your user `settings.json`.
+
+Scripts support **multiple lines**, `# comment` lines, and **non-blocking delays** (`#delay <ms>`, up to 60 seconds):
+
+```text
+# Reboot module and check readiness
+AT+RST
+#delay 1000
+AT+STATUS?
+#delay 250
+AT+TELEMETRY=ON
+```
+
+### Flow / Sequence Builder (`▶ Flow`)
+
+Click **`▶ Flow`** (aligned directly above **`Send`**) to chain scripts and
+built-in actions like puzzle blocks:
+
+<p align="center">
+  <img src="img/screenshot-sequence.png" alt="AFCOM Sequence Builder (Flow)" width="680">
+</p>
+
+- **Available Blocks** — pick any of your saved Quick Scripts, plus built-in blocks:
+  - **Delay (`ms`)** — non-blocking pause (up to `60 000 ms`)
+  - **Send text** — inline custom command without creating a script slot
+  - **Clear terminal** — clears the screen between test cycles
+- **Drag to reorder** — arrange steps freely by dragging them inside the sequence list. Double-click a **Delay** or **Send** step to edit it.
+- **Repeat (loop)** — optionally loop the entire sequence continuously until you click **■ Stop** or disconnect.
+- **Safe execution** — runs asynchronously on Qt timers so the UI never freezes, and stops automatically if the serial port disconnects.
 
 ## Install
 
@@ -98,17 +145,29 @@ libraries that ship with your distribution; PySide6 wheels bundle Qt itself.
 
 ### Run from source
 
-Requirements: **Python 3.10+**, `pip`, and a virtual environment.
+Requirements: **Python 3.9+**, `pip`.
+
+The easiest way is to use the bundled launcher scripts (they create `.venv/`
+and install dependencies automatically):
 
 ```bash
 git clone https://github.com/mcagriaksoy/Serial-Communication-GUI-Program.git
 cd Serial-Communication-GUI-Program
 
+# Linux / macOS
+./run.sh
+
+# Windows
+run.bat
+```
+
+Or run manually inside a virtual environment:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-
 python main.py
 ```
 
@@ -191,29 +250,46 @@ python -m pip install --upgrade afcom
 
 ## Development
 
+New contributors are welcome! Here is everything you need to get started in a
+few minutes.
+
+### Branch workflow
+
+- **`main`** — stable releases only (updated via release PR from `develop`).
+- **`develop`** — active integration branch. Base all feature/fix branches here
+  and open pull requests against **`develop`**.
+
+```bash
+git checkout develop
+git checkout -b feat/your-feature
+```
+
 ### Project structure
 
 ```text
-main.py                 Application entry point
+main.py                  Application entry point
+pyproject.toml           Packaging (AFCOM), pytest and ruff config
+run.sh / run.bat         One-step local launchers (.venv bootstrap)
 src/
-  app.py                QApplication bootstrap
-  main_window.py        Main window controller
-  serial_worker.py      Background serial reader (QThread)
-  serial_ports.py       Cross-platform port discovery
-  settings_store.py     JSON preferences
-  settings_dialog.py    Preferences dialog
-  theme.py              Adwaita-inspired light/dark palettes
-  translations.py       English / Turkish strings
-  actions.py            Menu actions (save, about, help, updates)
-  ansi.py               ANSI colour → HTML
-  ui_loader.py          Loads / regenerates Qt Designer UI modules
-  constants.py          Metadata, paths and defaults
+  app.py                 QApplication bootstrap
+  main_window.py         Main window controller
+  serial_worker.py       Background serial reader (QThread)
+  serial_ports.py        Cross-platform port discovery
+  settings_store.py      JSON preferences
+  settings_dialog.py     Preferences dialog
+  theme.py               Adwaita-inspired light/dark palettes
+  translations.py        English / Turkish strings
+  actions.py             Menu actions (save, about, help, legal, updates)
+  ansi.py                ANSI colour → HTML
+  ui_loader.py           Loads / regenerates Qt Designer UI modules
+  constants.py           Metadata, paths, version (single source of truth)
 ui/
-  *.ui                  Qt Designer layouts (source of truth)
-  theme.qss             Central stylesheet template
-  build_ui.py           Regenerate the Python UI modules
-test/                   pytest unit tests
-installer/afcom.iss     Inno Setup installer script
+  *.ui                   Qt Designer layouts (source of truth)
+  theme.qss              Central stylesheet template
+  icon.ico               Application icon (bundled into resources_rc.py)
+  build_ui.py            Regenerate the Python UI modules
+test/                    Headless pytest unit tests
+installer/afcom.iss      Inno Setup installer script
 scripts/build_windows.py PyInstaller release build helper
 ```
 
@@ -227,11 +303,20 @@ python ui/build_ui.py
 At startup the application also regenerates any `.ui` file that is newer than
 its generated `.py` equivalent, so you normally do not need to run this by hand.
 
-### Tests
+### Checks & Tests
 
 ```bash
-pip install -r requirements.txt pytest
-pytest test/
+pip install -r requirements.txt pytest ruff build
+ruff check src test     # syntax & basic error checks
+pytest -q               # unit tests (headless, no hardware needed)
+python -m build         # verify sdist/wheel build
+```
+
+Optional git hooks via `pre-commit`:
+
+```bash
+pip install pre-commit
+pre-commit install
 ```
 
 ### Build a standalone executable
@@ -258,18 +343,16 @@ ISCC.exe /DVersion=1.x.x `
 
 ## Releasing
 
-Releases are driven by version tags. The single source of truth is
+Releases are driven by version tags on `main`. The single source of truth is
 `APP_VERSION` in [`src/constants.py`](src/constants.py), and it must match the
 tag without the leading `v`.
 
 ```bash
-# 1. Bump APP_VERSION, commit and push master
-git add -A
-git commit -m "Release v1.x.x"
-git push origin master
-
-# 2. Tag the same commit and push the tag
-git tag v1.x.x
+# 1. Bump APP_VERSION and CHANGELOG.md on develop, then open a PR: develop -> main
+# 2. After merging to main, tag the release commit and push the tag
+git checkout main
+git pull origin main
+git tag -a v1.x.x -m "Release v1.x.x"
 git push origin v1.x.x
 ```
 
@@ -304,9 +387,11 @@ adapters (CH340, CP210x, FTDI, PL2303) work through their standard drivers.
 
 Contributions, bug reports and feature requests are welcome.
 
-- Report bugs via [GitHub Issues](https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/issues)
-- Open a pull request with a clear description and keep the existing code style
-- Run `pytest test/` before submitting
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md)
+- Report bugs or suggest features via [GitHub Issues](https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/issues)
+- Security issues? See [SECURITY.md](SECURITY.md)
+- Track release history in [CHANGELOG.md](CHANGELOG.md)
+- Target pull requests to **`develop`** and make sure `ruff check src test` and `pytest -q` pass
 
 ## License
 
