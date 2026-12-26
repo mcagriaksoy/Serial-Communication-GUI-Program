@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication
 
 from .constants import APP_NAME, APP_TITLE, APP_VERSION, ICON_PATH, PROJECT_ROOT
@@ -25,11 +25,14 @@ def run(argv: list[str] | None = None) -> int:
     _ensure_project_on_path()
     ensure_generated()
 
+    # Set metadata before constructing QApplication so Linux's XDG Desktop
+    # Portal registers the app ID once instead of warning on a second attempt.
+    QGuiApplication.setApplicationName(APP_NAME)
+    QGuiApplication.setApplicationDisplayName(APP_NAME)
+    QGuiApplication.setApplicationVersion(APP_VERSION)
+    QGuiApplication.setDesktopFileName("afcom")
+
     app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
-    app.setApplicationName(APP_NAME)
-    app.setApplicationDisplayName(APP_NAME)
-    app.setApplicationVersion(APP_VERSION)
-    app.setDesktopFileName("afcom-client")
 
     # Fusion renders our stylesheet consistently across platforms.
     app.setStyle("Fusion")

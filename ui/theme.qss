@@ -215,6 +215,28 @@ QPushButton#clearButton {
     padding: 3px 8px;
 }
 
+QPushButton#terminalThemeToggle {
+    background-color: @btn_bg;
+    color: @fg;
+    border: 1px solid @border;
+    border-radius: 11px;
+    padding: 1px 8px;
+    min-width: 34px;
+    min-height: 18px;
+    font-size: 11px;
+}
+
+QPushButton#terminalThemeToggle:hover {
+    background-color: @btn_hover;
+    border-color: @accent;
+}
+
+QPushButton#terminalThemeToggle:checked {
+    background-color: #2b2b2b;
+    color: #eeeeec;
+    border-color: @border_strong;
+}
+
 QPushButton#historyChip {
     background-color: @card_bg;
     color: @dim;
@@ -233,6 +255,56 @@ QPushButton#historyChip:hover {
 
 QPushButton#historyChip:pressed {
     background-color: @btn_active;
+}
+
+/* Quick Scripts (macro) slots. */
+QLabel#macroLabel {
+    color: @dim;
+    font-weight: 500;
+    padding-right: 2px;
+}
+
+QPushButton#macroChip {
+    background-color: @card_bg;
+    color: @fg;
+    border: 1px solid @border_strong;
+    border-radius: 5px;
+    padding: 2px 10px;
+    min-height: 16px;
+    font-weight: 500;
+}
+
+QPushButton#macroChip[empty="true"] {
+    background-color: transparent;
+    color: @dim;
+    border: 1px dashed @border;
+    font-weight: 400;
+}
+
+QPushButton#macroChip:hover {
+    background-color: @btn_hover;
+    color: @fg;
+    border-color: @accent;
+}
+
+QPushButton#macroChip:pressed {
+    background-color: @btn_active;
+}
+
+QPushButton#macroAddButton {
+    background-color: transparent;
+    color: @dim;
+    border: 1px dashed @border;
+    border-radius: 5px;
+    padding: 2px 7px;
+    min-height: 16px;
+    font-weight: 600;
+}
+
+QPushButton#macroAddButton:hover {
+    background-color: @btn_hover;
+    color: @fg;
+    border-color: @accent;
 }
 
 /* Donate: flat quiet action. */

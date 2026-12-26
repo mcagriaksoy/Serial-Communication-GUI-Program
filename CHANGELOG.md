@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependabot configuration (`.github/dependabot.yml`) targeting `develop`.
 - GitHub issue templates, pull request template, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and `CHANGELOG.md`.
 - `.pre-commit-config.yaml` and expanded unit tests for `serial_worker` and `actions`.
+- Quick Scripts (macro) bar with 4 persistent slots, multi-line command execution, and non-blocking `#delay <ms>` support.
 
 ### Changed
 - Consolidated packaging metadata (`AFCOM`) and tool configuration into `pyproject.toml` and removed `setup.py`.

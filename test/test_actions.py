@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.actions import new_terminal, save_terminal, set_advanced_view
+from src.actions import _extract_latest_version, new_terminal, save_terminal, set_advanced_view
 
 
 class _FakeTextEdit:
@@ -82,3 +82,12 @@ def test_save_terminal_writes_to_existing_file(tmp_path):
     save_terminal(window)
 
     assert target.read_text(encoding="utf-8") == "serial line 1\n"
+
+
+def test_extract_latest_version_validates_and_rejects_bad_payloads():
+    assert _extract_latest_version([{"name": "v2.0.0"}]) == "2.0.0"
+    assert _extract_latest_version([{"name": "1.9.3-beta.1"}]) == "1.9.3-beta.1"
+    assert _extract_latest_version([]) is None
+    assert _extract_latest_version("not-a-list") is None
+    assert _extract_latest_version(["not-a-dict"]) is None
+    assert _extract_latest_version([{"name": "<script>alert(1)</script>"}]) is None

@@ -1,18 +1,8 @@
-# This Python file uses the following encoding: utf-8
-
-"""
-AFCOM - Serial Communication GUI Program
-"""
-
-__author__ = "Mehmet Cagri Aksoy - github.com/mcagriaksoy"
-__copyright__ = "Copyright 2023, The AFCOM Project"
-__credits__ = ["Mehmet Cagri Aksoy"]
-__license__ = "GPLv3"
-__version__ = "1.9.1"
-__maintainer__ = "Mehmet Cagri Aksoy"
-__status__ = "Production"
+# -*- coding: utf-8 -*-
+"""AFCOM - Serial Communication GUI Program."""
 
 from src.app import run
+from src.constants import APP_VERSION as __version__  # noqa: F401
 
 if __name__ == "__main__":
     raise SystemExit(run())

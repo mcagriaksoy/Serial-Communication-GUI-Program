@@ -55,7 +55,20 @@ _EN = {
     "status.disconnected": "Disconnected",
     "status.idle": "Not connected",
     "terminal.placeholder": "Received data will appear here…",
+    "terminal.theme_tooltip": "Toggle terminal light/dark theme",
     "send.placeholder": "Type data to send and press Enter…",
+    "label.scripts": "Scripts",
+    "macro.empty_tooltip": "Empty slot — click to add a script",
+    "macro.run": "Run",
+    "macro.edit": "Edit…",
+    "macro.clear": "Clear",
+    "macro.delete": "Delete slot",
+    "macro.add_tooltip": "Add a new script slot",
+    "macro.dialog_title": "Edit Script",
+    "macro.name": "Name",
+    "macro.script": "Script",
+    "macro.placeholder": "AT+STATUS?\n#delay 500\nAT+RST",
+    "macro.not_connected": "Connect to a serial port before running a script.",
 }
 
 _TR = {
@@ -103,7 +116,20 @@ _TR = {
     "status.disconnected": "Bağlı değil",
     "status.idle": "Bağlı değil",
     "terminal.placeholder": "Alınan veriler burada görünecek…",
+    "terminal.theme_tooltip": "Terminal açık/koyu temasını değiştir",
     "send.placeholder": "Gönderilecek veriyi yazıp Enter'a basın…",
+    "label.scripts": "Scriptler",
+    "macro.empty_tooltip": "Boş alan — script eklemek için tıklayın",
+    "macro.run": "Çalıştır",
+    "macro.edit": "Düzenle…",
+    "macro.clear": "Temizle",
+    "macro.delete": "Alanı sil",
+    "macro.add_tooltip": "Yeni script alanı ekle",
+    "macro.dialog_title": "Script Düzenle",
+    "macro.name": "Ad",
+    "macro.script": "Script",
+    "macro.placeholder": "AT+STATUS?\n#delay 500\nAT+RST",
+    "macro.not_connected": "Script çalıştırmadan önce bir seri porta bağlanın.",
 }
 
 _TABLES = {"en": _EN, "tr": _TR}

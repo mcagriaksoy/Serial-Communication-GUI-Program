@@ -16,9 +16,12 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPushButton,
+    QTextEdit,
     QWidget,
 )
 
@@ -37,6 +40,8 @@ from .constants import (
     STOP_BITS_LIST,
     TIMEOUT_LIST,
 )
+from .macro_dialog import MacroDialog
+from .macros import normalize_macros, parse_macro_script
 from .serial_ports import available_ports, display_name, port_details_by_device
 from .serial_worker import SerialReader
 from .settings_dialog import PreferencesDialog
@@ -101,11 +106,17 @@ class MainWindow(QMainWindow):
         self._history: list[str] = []
         self._history_index = -1
         self._history_draft = ""
+        self._macros: list[dict[str, str]] = normalize_macros(settings.get("macros"))
+        self._macro_buttons: list[QPushButton] = []
+        self._macro_run_token = 0
 
         self._build_history_bar()
+        self._build_macro_bar()
+        self._build_terminal_theme_toggle()
         self._populate_combos()
         self._wire_signals()
         self.ui.send_data_text.document().setDocumentMargin(2)
+        self._apply_terminal_options()
         self.apply_appearance()
         self.apply_language()
         self.refresh_ports()
@@ -125,6 +136,8 @@ class MainWindow(QMainWindow):
         ui.lineEnd_comboBox.addItems(LINE_ENDING_LIST)
 
         self._select(ui.baudrate_comboBox, "115200")
+        if self.settings.get("remember_port", True):
+            self._select(ui.baudrate_comboBox, str(self.settings.get("last_baud", "115200")))
         self._select(ui.len_comboBox, "8")
         self._select(ui.parity_comboBox, "None")
         self._select(ui.bit_comboBox, "1")
@@ -168,9 +181,33 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # Appearance / language
     # ------------------------------------------------------------------
+    def _effective_terminal_theme(self) -> str:
+        override = self.settings.get("terminal_theme", "auto")
+        if override in {"dark", "light"}:
+            return override
+        return resolve_theme(self.settings.get("theme", DEFAULT_THEME))
+
+    def _build_terminal_theme_toggle(self) -> None:
+        self._terminal_theme_btn = QPushButton(self)
+        self._terminal_theme_btn.setObjectName("terminalThemeToggle")
+        self._terminal_theme_btn.setCheckable(True)
+        self._terminal_theme_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._terminal_theme_btn.clicked.connect(self._toggle_terminal_theme)
+        self.ui.terminalHeaderLayout.insertWidget(
+            self.ui.terminalHeaderLayout.count() - 1, self._terminal_theme_btn
+        )
+
+    def _toggle_terminal_theme(self) -> None:
+        current = self._effective_terminal_theme()
+        next_theme = "light" if current == "dark" else "dark"
+        self.settings.set("terminal_theme", next_theme)
+        self.settings.save()
+        self.apply_appearance()
+
     def apply_appearance(self) -> None:
         """(Re)apply the Adwaita theme and the terminal font from settings."""
         theme = self.settings.get("theme", DEFAULT_THEME)
+        terminal_theme = self._effective_terminal_theme()
         terminal_font = self.settings.get("font_family", DEFAULT_FONT_FAMILY)
         terminal_size = int(self.settings.get("font_size", DEFAULT_FONT_SIZE))
 
@@ -181,6 +218,7 @@ class MainWindow(QMainWindow):
             font_size=9.0,
             terminal_font=terminal_font,
             terminal_size=terminal_size,
+            terminal_theme=terminal_theme,
         )
 
         app = QApplication.instance()
@@ -190,11 +228,28 @@ class MainWindow(QMainWindow):
             app.setFont(ui_font_obj)
             app.setStyleSheet(stylesheet)
 
-        # Keep the rich-text document consistent with the terminal font.
+        if hasattr(self, "_terminal_theme_btn"):
+            is_dark_term = terminal_theme == "dark"
+            self._terminal_theme_btn.setChecked(is_dark_term)
+            self._terminal_theme_btn.setText("☾" if is_dark_term else "☀")
+            self._terminal_theme_btn.setToolTip(self.translator.tr("terminal.theme_tooltip"))
+
         document = self.ui.data_textEdit.document()
         document.setDefaultFont(QFont(terminal_font, terminal_size))
+        self._apply_terminal_options()
 
         apply_windows_titlebar_theme(self, resolve_theme(theme) == "dark")
+
+    def _apply_terminal_options(self) -> None:
+        edit = self.ui.data_textEdit
+        max_lines = max(100, int(self.settings.get("max_lines", 5000)))
+        edit.document().setMaximumBlockCount(max_lines)
+        wrap = (
+            QTextEdit.LineWrapMode.WidgetWidth
+            if self.settings.get("line_wrap", True)
+            else QTextEdit.LineWrapMode.NoWrap
+        )
+        edit.setLineWrapMode(wrap)
 
     def apply_language(self) -> None:
         """Retranslate all user-visible strings for the active language."""
@@ -240,11 +295,14 @@ class MainWindow(QMainWindow):
         ui.send_button.setText(tr("button.send"))
         ui.donateButton.setText(tr("button.support"))
         ui.indicate_button.setToolTip("TX activity indicator")
+        self._refresh_macro_bar()
         ui.start_button.setText(
             tr("button.disconnect") if self._connected else tr("button.connect")
         )
         ui.data_textEdit.setPlaceholderText(tr("terminal.placeholder"))
         ui.send_data_text.setPlaceholderText(tr("send.placeholder"))
+        if hasattr(self, "_terminal_theme_btn"):
+            self._terminal_theme_btn.setToolTip(tr("terminal.theme_tooltip"))
 
         self._set_status("connected" if self._connected else "idle")
 
@@ -254,12 +312,12 @@ class MainWindow(QMainWindow):
     def refresh_ports(self) -> None:
         combo = self.ui.port_comboBox
         previous = combo.currentData()
+        if not previous and self.settings.get("remember_port", True):
+            previous = self.settings.get("last_port") or None
         combo.clear()
         ports = available_ports()
         if ports:
             for info in ports:
-                # Show a short label (e.g. "ttyUSB0") but keep the real device
-                # path as item data so connecting still uses "/dev/ttyUSB0".
                 combo.addItem(display_name(info.device), info.device)
                 combo.setItemData(
                     combo.count() - 1, info.detail_text(), Qt.ItemDataRole.ToolTipRole
@@ -292,6 +350,10 @@ class MainWindow(QMainWindow):
             )
             return
 
+        if self.settings.get("remember_port", True):
+            self.settings.set("last_port", port)
+            self.settings.set("last_baud", self.ui.baudrate_comboBox.currentText())
+            self.settings.save()
         self._start_worker(port)
 
     def _open_serial(self, port: str) -> None:
@@ -319,7 +381,8 @@ class MainWindow(QMainWindow):
 
     def _start_worker(self, port: str) -> None:
         self._thread = QThread(self)
-        self._worker = SerialReader(self._serial)
+        encoding = str(self.settings.get("encoding", "utf-8"))
+        self._worker = SerialReader(self._serial, encoding=encoding)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
         self._worker.data_received.connect(self._on_data_received)
@@ -394,7 +457,8 @@ class MainWindow(QMainWindow):
     # Data
     # ------------------------------------------------------------------
     def _on_data_received(self, text: str) -> None:
-        self._rx_bytes += len(text.encode("utf-8", errors="replace"))
+        encoding = str(self.settings.get("encoding", "utf-8"))
+        self._rx_bytes += len(text.encode(encoding, errors="replace"))
         if self.settings.get("timestamps", False):
             text = self._prefix_timestamps(text)
 
@@ -403,17 +467,55 @@ class MainWindow(QMainWindow):
         cursor.movePosition(cursor.MoveOperation.End)
         edit.setTextCursor(cursor)
         edit.insertHtml(self._ansi.convert(text))
-        edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
+        if self.settings.get("auto_scroll", True):
+            edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
         self._update_counters()
 
-    @staticmethod
-    def _prefix_timestamps(text: str) -> str:
+    def _prefix_timestamps(self, text: str) -> str:
         from datetime import datetime
 
-        stamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        now = datetime.now()
+        if self.settings.get("timestamp_format", "ms") == "sec":
+            stamp = now.strftime("%H:%M:%S")
+        else:
+            stamp = now.strftime("%H:%M:%S.%f")[:-3]
         lines = text.split("\n")
         prefixed = [lines[0]] + [f"[{stamp}] {line}" for line in lines[1:]]
         return "\n".join(prefixed)
+
+    def _write_serial(self, text: str) -> bool:
+        if not self._connected or self._serial is None:
+            return False
+        encoding = str(self.settings.get("encoding", "utf-8"))
+        ending = _LINE_ENDINGS.get(self.ui.lineEnd_comboBox.currentText(), b"")
+        payload = text.encode(encoding, errors="replace") + ending
+        if not payload:
+            return True
+        try:
+            self._serial.write(payload)
+            self._serial.flush()
+        except Exception as exc:
+            QMessageBox.warning(self, "Send failed", f"Could not send data:\n{exc}")
+            return False
+
+        self._tx_bytes += len(payload)
+        self._update_counters()
+        self._blink_indicator()
+        if self.settings.get("local_echo", False):
+            self._echo_sent(text)
+        return True
+
+    def _echo_sent(self, text: str) -> None:
+        from html import escape
+
+        edit = self.ui.data_textEdit
+        cursor = edit.textCursor()
+        cursor.movePosition(cursor.MoveOperation.End)
+        edit.setTextCursor(cursor)
+        safe = escape(text).replace("\n", "<br>")
+        edit.insertHtml(f'<span style="color:#61afef;">&gt;&gt; {safe}</span><br>')
+        if self.settings.get("auto_scroll", True):
+            edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
 
     def _send_data(self) -> None:
         if not self._connected or self._serial is None:
@@ -423,20 +525,8 @@ class MainWindow(QMainWindow):
             return
 
         text = self.ui.send_data_text.toPlainText()
-        ending = _LINE_ENDINGS.get(self.ui.lineEnd_comboBox.currentText(), b"")
-        payload = text.encode("utf-8") + ending
-        if not payload:
+        if not self._write_serial(text):
             return
-        try:
-            self._serial.write(payload)
-            self._serial.flush()
-        except Exception as exc:
-            QMessageBox.warning(self, "Send failed", f"Could not send data:\n{exc}")
-            return
-
-        self._tx_bytes += len(payload)
-        self._update_counters()
-        self._blink_indicator()
 
         if text:
             if text in self._history:
@@ -577,6 +667,150 @@ class MainWindow(QMainWindow):
         cursor.movePosition(cursor.MoveOperation.End)
         edit.setTextCursor(cursor)
         edit.setFocus()
+
+    # ------------------------------------------------------------------
+    # Quick Scripts (macros)
+    # ------------------------------------------------------------------
+    def _build_macro_bar(self) -> None:
+        self._macro_bar = QWidget(self)
+        self._macro_bar.setObjectName("macroBar")
+        layout = QHBoxLayout(self._macro_bar)
+        layout.setContentsMargins(0, 2, 0, 0)
+        layout.setSpacing(6)
+
+        self._macro_label = QLabel(self.translator.tr("label.scripts"), self._macro_bar)
+        self._macro_label.setObjectName("macroLabel")
+        layout.addWidget(self._macro_label)
+
+        self._macro_add_btn = QPushButton("+", self._macro_bar)
+        self._macro_add_btn.setObjectName("macroAddButton")
+        self._macro_add_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._macro_add_btn.setToolTip(self.translator.tr("macro.add_tooltip"))
+        self._macro_add_btn.clicked.connect(self._add_macro)
+        layout.addWidget(self._macro_add_btn)
+
+        layout.addStretch()
+        self._macro_layout = layout
+        self._macro_buttons = []
+        self.ui.terminalLayout.addWidget(self._macro_bar)
+        self._refresh_macro_bar()
+
+    def _refresh_macro_bar(self) -> None:
+        if not hasattr(self, "_macro_label"):
+            return
+        tr = self.translator.tr
+        self._macro_label.setText(tr("label.scripts"))
+        self._macro_add_btn.setToolTip(tr("macro.add_tooltip"))
+
+        for btn in self._macro_buttons:
+            self._macro_layout.removeWidget(btn)
+            btn.setParent(None)
+            btn.deleteLater()
+        self._macro_buttons = []
+
+        for idx, slot in enumerate(self._macros):
+            btn = QPushButton(self._macro_bar)
+            btn.setObjectName("macroChip")
+            btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            btn.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            btn.clicked.connect(lambda _checked=False, i=idx: self._on_macro_clicked(i))
+            btn.customContextMenuRequested.connect(
+                lambda pos, i=idx, b=btn: self._show_macro_menu(i, b.mapToGlobal(pos))
+            )
+            script = slot["script"].strip()
+            is_empty = not script
+            btn.setText(slot["name"])
+            btn.setToolTip(tr("macro.empty_tooltip") if is_empty else slot["script"])
+            self._set_dynamic_property(btn, "empty", "true" if is_empty else "false")
+            self._macro_layout.insertWidget(1 + idx, btn)
+            self._macro_buttons.append(btn)
+
+    def _add_macro(self) -> None:
+        index = len(self._macros)
+        self._macros.append({"name": f"Script {index + 1}", "script": ""})
+        self._save_macros()
+        self._edit_macro(index)
+
+    def _on_macro_clicked(self, index: int) -> None:
+        if not self._macros[index]["script"].strip():
+            self._edit_macro(index)
+            return
+        self._run_macro(index)
+
+    def _show_macro_menu(self, index: int, global_pos) -> None:
+        tr = self.translator.tr
+        menu = QMenu(self)
+        has_script = bool(self._macros[index]["script"].strip())
+
+        run_action = menu.addAction(tr("macro.run"))
+        run_action.setEnabled(has_script)
+        edit_action = menu.addAction(tr("macro.edit"))
+        clear_action = menu.addAction(tr("macro.clear"))
+        clear_action.setEnabled(has_script)
+        delete_action = menu.addAction(tr("macro.delete")) if len(self._macros) > 1 else None
+
+        chosen = menu.exec(global_pos)
+        if chosen is run_action:
+            self._run_macro(index)
+        elif chosen is edit_action:
+            self._edit_macro(index)
+        elif chosen is clear_action:
+            self._macros[index] = {"name": f"Script {index + 1}", "script": ""}
+            self._save_macros()
+        elif delete_action is not None and chosen is delete_action:
+            del self._macros[index]
+            self._save_macros()
+
+    def _edit_macro(self, index: int) -> None:
+        slot = self._macros[index]
+        dialog = MacroDialog(
+            slot_index=index,
+            name=slot["name"],
+            script=slot["script"],
+            translator=self.translator,
+            theme=self.settings.get("theme", DEFAULT_THEME),
+            parent=self,
+        )
+        if dialog.exec():
+            name, script = dialog.values()
+            self._macros[index] = {"name": name, "script": script}
+            self._save_macros()
+
+    def _save_macros(self) -> None:
+        self.settings.set("macros", self._macros)
+        self.settings.save()
+        self._refresh_macro_bar()
+
+    def _run_macro(self, index: int) -> None:
+        if not self._connected or self._serial is None:
+            QMessageBox.information(
+                self, "Not connected", self.translator.tr("macro.not_connected")
+            )
+            return
+
+        steps = parse_macro_script(self._macros[index]["script"])
+        if not steps:
+            return
+        self._macro_run_token += 1
+        token = self._macro_run_token
+        self._execute_macro_steps(steps, 0, token)
+
+    def _execute_macro_steps(self, steps: list, pos: int, token: int) -> None:
+        if token != self._macro_run_token or not self._connected or self._serial is None:
+            return
+        if pos >= len(steps):
+            return
+
+        kind, value = steps[pos]
+        if kind == "delay":
+            QTimer.singleShot(
+                int(value), lambda: self._execute_macro_steps(steps, pos + 1, token)
+            )
+            return
+
+        if not self._write_serial(str(value)):
+            return
+        self._execute_macro_steps(steps, pos + 1, token)
 
     def _navigate_history(self, direction: int) -> bool:
         if not self._history:

@@ -43,8 +43,8 @@ LIGHT_PALETTE = {
     "btn_border": "rgba(0, 0, 0, 0.14)",
     "btn_disabled": "rgba(0, 0, 0, 0.04)",
     "hover": "rgba(0, 0, 0, 0.05)",
-    "terminal_bg": "#1e1e1e",
-    "terminal_fg": "#eeeeec",
+    "terminal_bg": "#ffffff",
+    "terminal_fg": "#1e1e1e",
     "scroll": "rgba(0, 0, 0, 0.22)",
     "scroll_hover": "rgba(0, 0, 0, 0.40)",
     "success": "#26a269",
@@ -234,10 +234,16 @@ def load_stylesheet(
     font_size: float = 9.0,
     terminal_font: str | None = None,
     terminal_size: int | None = None,
+    terminal_theme: str | None = None,
 ) -> str:
     """Build the QSS string for *theme* with the given font tokens filled in."""
     template = _THEME_FILE.read_text(encoding="utf-8")
-    palette = dict(_PALETTES[resolve_theme(theme)])
+    resolved = resolve_theme(theme)
+    palette = dict(_PALETTES[resolved])
+    if terminal_theme in _PALETTES:
+        term_palette = _PALETTES[terminal_theme]
+        palette["terminal_bg"] = term_palette["terminal_bg"]
+        palette["terminal_fg"] = term_palette["terminal_fg"]
     ui_font = font_family or detect_ui_font()
     terminal_family = terminal_font or DEFAULT_FONT_FAMILY
     palette["font_family"] = f'"{ui_font}"'

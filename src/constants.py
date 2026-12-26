@@ -40,13 +40,7 @@ ASSETS_DIR = UI_DIR
 ICON_PATH = UI_DIR / "icon.ico"
 THEME_DIR = UI_DIR / "themes"
 
-# User-writable settings live next to the source in development, but a proper
-# per-user location is used when the app runs from a bundled (installed) build,
-# because the PyInstaller extraction directory is temporary and read-only.
-# User-writable settings live next to the source in development, but a proper
-# per-user location is used when the app runs from a bundled (installed) build
-# or from a pip-installed wheel, because those directories are temporary or
-# read-only.
+# Use a per-user config directory for frozen/installed builds; keep next to source in dev.
 def _per_user_settings_path() -> Path:
     if sys.platform.startswith("win"):
         base = os.environ.get("APPDATA") or os.path.expanduser("~")
@@ -87,10 +81,28 @@ DEFAULT_FONT_FAMILY = "Monospace"
 DEFAULT_FONT_SIZE = 9
 DEFAULT_THEME = "system"
 
+DEFAULT_MACROS = [
+    {"name": "Status", "script": "AT+STATUS?"},
+    {"name": "Reset", "script": "AT+RST"},
+    {"name": "Script 3", "script": ""},
+    {"name": "Script 4", "script": ""},
+]
+
 DEFAULT_SETTINGS = {
     "theme": DEFAULT_THEME,
+    "terminal_theme": "auto",
     "font_family": DEFAULT_FONT_FAMILY,
     "font_size": DEFAULT_FONT_SIZE,
     "language": "en",
+    "auto_scroll": True,
+    "line_wrap": True,
+    "max_lines": 5000,
+    "remember_port": True,
+    "last_port": "",
+    "last_baud": "115200",
+    "encoding": "utf-8",
     "timestamps": False,
+    "timestamp_format": "ms",
+    "local_echo": False,
+    "macros": DEFAULT_MACROS,
 }

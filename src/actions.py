@@ -8,11 +8,13 @@ Keeping the logic here keeps the window controller focused on wiring.
 
 from __future__ import annotations
 
+import html
 import json
+import re
 import urllib.request
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 from .constants import (
@@ -23,6 +25,7 @@ from .constants import (
     APP_URL,
     APP_VERSION,
     DEFAULT_THEME,
+    ICON_PATH,
 )
 from .theme import apply_windows_titlebar_theme, resolve_theme
 from .ui_loader import load_ui_class
@@ -87,13 +90,22 @@ def show_about(window) -> None:
         f"<p>Version {APP_VERSION}</p>"
         f"<p>A free, cross-platform serial (COM) port client for sending and "
         f"receiving data.</p>"
-        f"<p>Author: {APP_AUTHOR}<br>"
-        f'<a href="{APP_URL}">{APP_URL}</a></p>'
+        f"<p>Author: {APP_AUTHOR}</p>"
         f"<p>Released under the GNU General Public License v3.</p>"
     )
     box = QMessageBox(window)
     box.setWindowTitle("About")
-    box.setIcon(QMessageBox.Icon.Information)
+    if ICON_PATH.exists():
+        # Use QIcon (not QPixmap on .ico directly) so Qt picks the high-res
+        # frame instead of upscaling the 16x16 entry, and stays sharp on HiDPI.
+        icon = QIcon(str(ICON_PATH))
+        dpr = window.devicePixelRatioF() if window is not None else 1.0
+        target = int(round(64 * dpr))
+        pixmap = icon.pixmap(target, target)
+        pixmap.setDevicePixelRatio(dpr)
+        box.setIconPixmap(pixmap)
+    else:
+        box.setIcon(QMessageBox.Icon.Information)
     box.setTextFormat(Qt.TextFormat.RichText)
     box.setText(text)
     open_link = box.addButton("Open project page", QMessageBox.ButtonRole.ActionRole)
@@ -196,35 +208,58 @@ def show_legal(window) -> None:
 # ---------------------------------------------------------------------------
 # Updates
 # ---------------------------------------------------------------------------
+_MAX_UPDATE_RESPONSE_BYTES = 256 * 1024
+_VERSION_RE = re.compile(r"^[0-9][0-9A-Za-z.\-+]*$")
+
+
+def _extract_latest_version(tags) -> str | None:
+    """Safely extract and validate the newest version string from GitHub tags."""
+    if not isinstance(tags, list) or not tags:
+        return None
+    first = tags[0]
+    if not isinstance(first, dict):
+        return None
+    raw = str(first.get("name", "")).lstrip("v").strip()
+    if not raw or not _VERSION_RE.match(raw):
+        return None
+    return raw
+
+
 def check_for_updates(window) -> None:
     """Compare the newest GitHub tag with the running version."""
     try:
         request = urllib.request.Request(APP_TAGS_API, headers={"User-Agent": APP_NAME})
         with urllib.request.urlopen(request, timeout=6) as response:
-            tags = json.load(response)
+            raw_bytes = response.read(_MAX_UPDATE_RESPONSE_BYTES + 1)
+        if len(raw_bytes) > _MAX_UPDATE_RESPONSE_BYTES:
+            raise ValueError("Update response exceeded size limit.")
+        tags = json.loads(raw_bytes.decode("utf-8"))
     except Exception as exc:  # network, JSON, etc.
         QMessageBox.warning(
             window, "Check for Updates", f"Could not check for updates:\n{exc}"
         )
         return
 
-    if not isinstance(tags, list) or not tags:
+    latest = _extract_latest_version(tags)
+    if latest is None:
         QMessageBox.information(window, "Check for Updates", "No releases were found.")
         return
 
-    latest = str(tags[0].get("name", "")).lstrip("v")
     if latest == APP_VERSION:
         QMessageBox.information(
             window, "Check for Updates", f"You are running the latest version ({APP_VERSION})."
         )
         return
 
+    safe_latest = html.escape(latest)
+    safe_current = html.escape(APP_VERSION)
     box = QMessageBox(window)
     box.setWindowTitle("Update available")
     box.setIcon(QMessageBox.Icon.Information)
+    box.setTextFormat(Qt.TextFormat.RichText)
     box.setText(
-        f"A newer version is available: <b>{latest}</b><br>"
-        f"You are running <b>{APP_VERSION}</b>."
+        f"A newer version is available: <b>{safe_latest}</b><br>"
+        f"You are running <b>{safe_current}</b>."
     )
     download = box.addButton("Open download page", QMessageBox.ButtonRole.AcceptRole)
     box.addButton(QMessageBox.StandardButton.Close)

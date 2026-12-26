@@ -42,7 +42,7 @@ class _FailingSerial:
 
 def test_serial_reader_emits_data_and_finished():
     ref: list[SerialReader] = []
-    reader = SerialReader(_FakeSerial([b"hello ", b"world"], ref))
+    reader = SerialReader(_FakeSerial([b"hello ", b"world"], ref), batch_interval_ms=0)
     ref.append(reader)
 
     received: list[str] = []
@@ -57,9 +57,22 @@ def test_serial_reader_emits_data_and_finished():
     assert not reader.running
 
 
+def test_serial_reader_batches_rapid_chunks():
+    ref: list[SerialReader] = []
+    reader = SerialReader(_FakeSerial([b"a", b"b", b"c"], ref), batch_interval_ms=5000)
+    ref.append(reader)
+
+    received: list[str] = []
+    reader.data_received.connect(received.append)
+
+    reader.run()
+
+    assert received == ["abc"]
+
+
 def test_serial_reader_holds_partial_ansi_escape_until_next_chunk():
     ref: list[SerialReader] = []
-    reader = SerialReader(_FakeSerial([b"ok\x1b[33", b"mhi\x1b[0m"], ref))
+    reader = SerialReader(_FakeSerial([b"ok\x1b[33", b"mhi\x1b[0m"], ref), batch_interval_ms=0)
     ref.append(reader)
 
     received: list[str] = []
@@ -72,7 +85,7 @@ def test_serial_reader_holds_partial_ansi_escape_until_next_chunk():
 
 def test_serial_reader_flushes_pending_escape_on_exit():
     ref: list[SerialReader] = []
-    reader = SerialReader(_FakeSerial([b"abc\x1b[3"], ref))
+    reader = SerialReader(_FakeSerial([b"abc\x1b[3"], ref), batch_interval_ms=0)
     ref.append(reader)
 
     received: list[str] = []

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import threading
+import time
 
 from PySide6.QtCore import QObject, Signal
 
@@ -31,12 +32,23 @@ class SerialReader(QObject):
     error_occurred = Signal(str)
     finished = Signal()
 
-    def __init__(self, serial_port: "Serial", encoding: str = "utf-8") -> None:
+    def __init__(
+        self,
+        serial_port: "Serial",
+        encoding: str = "utf-8",
+        batch_interval_ms: float = 16.0,
+        max_batch_chars: int = 4096,
+    ) -> None:
         super().__init__()
         self._serial = serial_port
         self._encoding = encoding
+        self._batch_interval = max(0.0, batch_interval_ms / 1000.0)
+        self._max_batch_chars = max(1, max_batch_chars)
         self._stop = threading.Event()
         self._pending = ""
+        self._out_buffer: list[str] = []
+        self._out_len = 0
+        self._last_emit = 0.0
 
     # -- control -----------------------------------------------------------
     def stop(self) -> None:
@@ -47,22 +59,36 @@ class SerialReader(QObject):
     def running(self) -> bool:
         return not self._stop.is_set()
 
+    def _flush_buffer(self) -> None:
+        if not self._out_buffer:
+            return
+        payload = "".join(self._out_buffer)
+        self._out_buffer.clear()
+        self._out_len = 0
+        self._last_emit = time.monotonic()
+        self.data_received.emit(payload)
+
     # -- main loop ---------------------------------------------------------
     def run(self) -> None:
         """Read until :meth:`stop` is called or the port errors out."""
+        self._last_emit = time.monotonic()
         try:
             while not self._stop.is_set():
                 try:
                     waiting = getattr(self._serial, "in_waiting", 0) or 0
                     chunk = self._serial.read(max(1, waiting))
                 except SerialException as exc:
+                    self._flush_buffer()
                     self.error_occurred.emit(str(exc))
                     break
                 except Exception as exc:  # pragma: no cover - defensive
+                    self._flush_buffer()
                     self.error_occurred.emit(str(exc))
                     break
 
                 if not chunk:
+                    if self._out_buffer and (time.monotonic() - self._last_emit) >= self._batch_interval:
+                        self._flush_buffer()
                     continue
 
                 text = self._pending + chunk.decode(self._encoding, errors="replace")
@@ -74,9 +100,17 @@ class SerialReader(QObject):
                     self._pending = ""
 
                 if text:
-                    self.data_received.emit(text)
+                    self._out_buffer.append(text)
+                    self._out_len += len(text)
+                    if (
+                        self._batch_interval == 0.0
+                        or self._out_len >= self._max_batch_chars
+                        or (time.monotonic() - self._last_emit) >= self._batch_interval
+                    ):
+                        self._flush_buffer()
         finally:
             if self._pending:
-                self.data_received.emit(self._pending)
+                self._out_buffer.append(self._pending)
                 self._pending = ""
+            self._flush_buffer()
             self.finished.emit()
