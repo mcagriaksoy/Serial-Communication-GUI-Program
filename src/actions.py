@@ -160,7 +160,7 @@ License for more details.</p>
 
 <h3>Third-Party Libraries</h3>
 <ul>
-  <li><b>PySide6 (Qt for Python)</b> — Licensed under the
+  <li><b>PySide6 &amp; shiboken6 (Qt for Python)</b> — Licensed under the
       <b>GNU Lesser General Public License v3.0 (LGPLv3)</b> (or Qt Commercial
       License). Copyright &copy; The Qt Company Ltd.</li>
   <li><b>pySerial</b> — Licensed under the <b>BSD 3-Clause License</b>.
@@ -168,6 +168,9 @@ License for more details.</p>
   <li><b>Python Standard Library</b> — Licensed under the
       <b>Python Software Foundation License (PSFL)</b>.</li>
 </ul>
+
+<p>All third-party runtime libraries above are compatible with the
+<b>GPLv3</b> license.</p>
 
 <h3>Privacy &amp; Network Usage</h3>
 <p>{APP_NAME} operates locally on your device and does not collect, log, or

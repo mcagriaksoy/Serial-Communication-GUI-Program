@@ -37,6 +37,7 @@ Thumbs.db
 
 # qtcreator generated files
 *.pro.user*
+*.pyproject.user*
 CMakeLists.txt.user*
 
 # xemacs temporary files
@@ -76,6 +77,7 @@ ENV/
 # Tooling caches
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
 build/
 dist/
