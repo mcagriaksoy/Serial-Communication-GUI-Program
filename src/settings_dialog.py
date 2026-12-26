@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QDialog
+from PySide6.QtWidgets import QDialog, QDialogButtonBox
 
 from .constants import DEFAULT_THEME
 from .settings_store import SettingsStore
@@ -26,6 +26,9 @@ class PreferencesDialog(QDialog):
         self.ui.setupUi(self)
 
         self._populate()
+        save_btn = self.ui.buttonBox.button(QDialogButtonBox.StandardButton.Save)
+        if save_btn is not None:
+            save_btn.setObjectName("primaryButton")
         self.ui.buttonBox.accepted.connect(self._on_accept)
         apply_windows_titlebar_theme(
             self, resolve_theme(self._settings.get("theme", DEFAULT_THEME)) == "dark"

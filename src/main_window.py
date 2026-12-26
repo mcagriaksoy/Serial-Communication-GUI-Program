@@ -238,6 +238,8 @@ class MainWindow(QMainWindow):
         ui.label.setText(tr("label.lineending"))
         ui.terminalTitleLabel.setText(tr("label.terminal"))
         ui.send_button.setText(tr("button.send"))
+        ui.donateButton.setText(tr("button.support"))
+        ui.indicate_button.setToolTip("TX activity indicator")
         ui.start_button.setText(
             tr("button.disconnect") if self._connected else tr("button.connect")
         )

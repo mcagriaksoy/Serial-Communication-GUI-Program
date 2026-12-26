@@ -166,13 +166,14 @@ QPushButton:checked {
 
 QPushButton:disabled {
     background-color: @btn_disabled;
-    color: @dim_disabled;
-    border-color: transparent;
+    color: @dim;
+    border-color: @border;
 }
 
 /* Suggested action: Adwaita blue button. */
 QPushButton#start_button,
-QPushButton#send_button {
+QPushButton#send_button,
+QPushButton#primaryButton {
     background-color: @accent;
     color: @accent_fg;
     border: 1px solid transparent;
@@ -185,12 +186,14 @@ QPushButton#start_button {
 }
 
 QPushButton#start_button:hover,
-QPushButton#send_button:hover {
+QPushButton#send_button:hover,
+QPushButton#primaryButton:hover {
     background-color: @accent_hover;
 }
 
 QPushButton#start_button:pressed,
-QPushButton#send_button:pressed {
+QPushButton#send_button:pressed,
+QPushButton#primaryButton:pressed {
     background-color: @accent_active;
 }
 
@@ -313,8 +316,9 @@ QComboBox:on {
 }
 
 QComboBox:disabled {
-    color: @dim_disabled;
+    color: @dim;
     background-color: @btn_disabled;
+    border-color: @border;
 }
 
 QComboBox::drop-down {
@@ -400,6 +404,7 @@ QDoubleSpinBox::down-arrow {
 
 QCheckBox,
 QRadioButton {
+    background: transparent;
     color: @fg;
     spacing: 6px;
 }
