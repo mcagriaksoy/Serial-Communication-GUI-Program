@@ -390,6 +390,7 @@ Contributions, bug reports and feature requests are welcome.
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md)
 - Report bugs or suggest features via [GitHub Issues](https://github.com/mcagriaksoy/Serial-Communication-GUI-Program/issues)
 - Security issues? See [SECURITY.md](SECURITY.md)
+- Windows binary signing policy: [CODE_SIGNING.md](CODE_SIGNING.md)
 - Track release history in [CHANGELOG.md](CHANGELOG.md)
 - Target pull requests to **`develop`** and make sure `ruff check src test` and `pytest -q` pass
 
