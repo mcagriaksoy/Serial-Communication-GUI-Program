@@ -12,7 +12,7 @@ from __future__ import annotations
 import webbrowser
 
 from PySide6.QtCore import QEvent, Qt, QThread, QTimer
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -41,7 +41,13 @@ from .constants import (
     TIMEOUT_LIST,
 )
 from .macro_dialog import MacroDialog
-from .macros import expand_sequence, normalize_macros, normalize_sequence, parse_macro_script
+from .macros import (
+    MACRO_SLOT_COUNT,
+    expand_sequence,
+    normalize_macros,
+    normalize_sequence,
+    parse_macro_script,
+)
 from .sequence_dialog import SequenceDialog
 from .serial_ports import available_ports, display_name, port_details_by_device
 from .serial_worker import SerialReader
@@ -729,6 +735,10 @@ class MainWindow(QMainWindow):
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             btn.clicked.connect(lambda _checked=False, i=idx: self._on_macro_clicked(i))
+            if idx < MACRO_SLOT_COUNT:
+                shortcut = QShortcut(QKeySequence(f"Ctrl+{idx + 1}"), btn)
+                shortcut.setAutoRepeat(False)
+                shortcut.activated.connect(btn.click)
             btn.customContextMenuRequested.connect(
                 lambda pos, i=idx, b=btn: self._show_macro_menu(i, b.mapToGlobal(pos))
             )
