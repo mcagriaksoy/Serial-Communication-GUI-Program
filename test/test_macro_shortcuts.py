@@ -35,6 +35,10 @@ def test_quick_script_shortcuts_follow_current_buttons(monkeypatch, tmp_path):
             QTest.keyClick(editor, key, Qt.KeyboardModifier.ControlModifier)
         assert runs == [0, 1, 2, 3]
 
+        tooltips = [btn.toolTip() for btn in window._macro_buttons]
+        assert tooltips[:4] == [f"AT (Ctrl+{i})" for i in range(1, 5)]
+        assert tooltips[4] == "AT"
+
         window._macros = [{"name": "Empty", "script": ""}]
         window._refresh_macro_bar()
         app.processEvents()
@@ -42,5 +46,6 @@ def test_quick_script_shortcuts_follow_current_buttons(monkeypatch, tmp_path):
         QTest.keyClick(editor, Qt.Key.Key_2, Qt.KeyboardModifier.ControlModifier)
         assert edits == [0]
         assert runs == [0, 1, 2, 3]
+        assert window._macro_buttons[0].toolTip().endswith("(Ctrl+1)")
     finally:
         window.close()

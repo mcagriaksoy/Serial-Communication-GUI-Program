@@ -745,7 +745,10 @@ class MainWindow(QMainWindow):
             script = slot["script"].strip()
             is_empty = not script
             btn.setText(slot["name"])
-            btn.setToolTip(tr("macro.empty_tooltip") if is_empty else slot["script"])
+            tooltip = tr("macro.empty_tooltip") if is_empty else slot["script"]
+            if idx < MACRO_SLOT_COUNT:
+                tooltip = f"{tooltip} (Ctrl+{idx + 1})"
+            btn.setToolTip(tooltip)
             self._set_dynamic_property(btn, "empty", "true" if is_empty else "false")
             self._macro_layout.insertWidget(1 + idx, btn)
             self._macro_buttons.append(btn)
