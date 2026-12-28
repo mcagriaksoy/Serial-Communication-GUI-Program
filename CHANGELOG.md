@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Import and export Quick Scripts, Flow steps and the repeat setting as a JSON backup.
 - Press `Ctrl+1` through `Ctrl+4` to run one of the first four Quick Scripts or edit an empty slot.
 
 ## [1.9.3] - 2026-12-27
