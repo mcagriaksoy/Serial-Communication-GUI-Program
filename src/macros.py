@@ -7,7 +7,9 @@ normalization can be unit-tested in any headless environment.
 
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 from typing import Any, List, Tuple
 
 MACRO_SLOT_COUNT = 4
@@ -119,3 +121,51 @@ def expand_sequence(
         elif kind == "clear":
             steps.append(("clear", None))
     return steps
+
+
+def save_flow(path: Path, macros: list[dict], sequence: list[dict], repeat: bool) -> None:
+    """Back up only the Quick Scripts and Flow settings."""
+    data = {"macros": macros, "sequence": sequence, "sequence_repeat": repeat}
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _check_text(value: Any) -> None:
+    if not isinstance(value, str):
+        raise ValueError("Expected text")
+    # JSON escapes can contain lone surrogates that cannot be saved in UTF-8 settings.
+    value.encode("utf-8")
+
+
+def load_flow(path: Path) -> tuple[list[dict[str, str]], list[dict[str, Any]], bool]:
+    """Validate the whole backup before replacing any part of the current Flow."""
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("Expected a Flow object")
+    macros = data.get("macros")
+    steps = data.get("sequence")
+    repeat = data.get("sequence_repeat", False)
+    if not isinstance(macros, list) or not isinstance(steps, list) or not isinstance(repeat, bool):
+        raise ValueError("Invalid Flow settings")
+
+    # Settings recovery is deliberately forgiving. For imports, reject data that
+    # would otherwise be silently discarded or converted to a command string.
+    for slot in macros:
+        if not isinstance(slot, dict):
+            raise ValueError("Invalid Quick Script")
+        _check_text(slot.get("name"))
+        _check_text(slot.get("script"))
+    for step in steps:
+        if not isinstance(step, dict):
+            raise ValueError("Invalid Flow step")
+        kind = step.get("type")
+        if kind == "delay" and type(step.get("ms")) is not int:
+            raise ValueError("Expected an integer delay")
+        if kind == "macro":
+            _check_text(step.get("name"))
+        if kind == "send":
+            _check_text(step.get("text"))
+
+    sequence = normalize_sequence(steps)
+    if len(sequence) != len(steps):
+        raise ValueError("Unknown or incomplete Flow step")
+    return normalize_macros(macros), sequence, repeat

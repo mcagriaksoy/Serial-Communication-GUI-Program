@@ -820,7 +820,11 @@ class MainWindow(QMainWindow):
         )
         dialog.exec()
 
-    def _save_sequence(self, sequence: list[dict], repeat: bool) -> None:
+    def _save_sequence(self, sequence: list[dict], repeat: bool, macros: list[dict]) -> None:
+        if macros != self._macros:
+            self._macros = macros
+            self.settings.set("macros", self._macros)
+            self._refresh_macro_bar()
         self._sequence = normalize_sequence(sequence)
         self._sequence_repeat = bool(repeat)
         self.settings.set("sequence", self._sequence)
