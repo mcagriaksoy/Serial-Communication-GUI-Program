@@ -110,4 +110,5 @@ DEFAULT_SETTINGS = {
     "macros": DEFAULT_MACROS,
     "sequence": [],
     "sequence_repeat": False,
+    "window_geometry": "",
 }
