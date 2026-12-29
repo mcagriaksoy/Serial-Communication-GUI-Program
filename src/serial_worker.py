@@ -25,10 +25,31 @@ except ImportError:  # pragma: no cover
 _PARTIAL_ESCAPE_RE = re.compile(r"\x1b(?:\[[0-9;?]*)?$")
 
 
+HEX_COLUMNS = 16
+
+
+def format_hex(data: bytes, column: int = 0) -> str:
+    """Continue a hex dump at the current byte column, independent of read boundaries."""
+    parts = []
+    start = 0
+    while start < len(data):
+        if column == HEX_COLUMNS:
+            parts.append("\n")
+            column = 0
+        elif column:
+            parts.append(" ")
+        end = min(start + HEX_COLUMNS - column, len(data))
+        parts.append(data[start:end].hex(" "))
+        column += end - start
+        start = end
+    return "".join(parts).upper()
+
+
 class SerialReader(QObject):
-    """Read from a serial device in the background and emit received text."""
+    """Read from a serial device in the background and emit text or raw bytes."""
 
     data_received = Signal(str)
+    raw_received = Signal(bytes)
     error_occurred = Signal(str)
     finished = Signal()
 
@@ -45,6 +66,8 @@ class SerialReader(QObject):
         self._batch_interval = max(0.0, batch_interval_ms / 1000.0)
         self._max_batch_chars = max(1, max_batch_chars)
         self._stop = threading.Event()
+        self._raw_mode = threading.Event()
+        self._raw_buffer = bytearray()
         self._pending = ""
         self._out_buffer: list[str] = []
         self._out_len = 0
@@ -55,11 +78,25 @@ class SerialReader(QObject):
         """Ask the worker loop to exit at the next opportunity."""
         self._stop.set()
 
+    def set_raw_mode(self, enabled: bool) -> None:
+        """Switch at the next read. Only the worker thread touches the buffers."""
+        if enabled:
+            self._raw_mode.set()
+        else:
+            self._raw_mode.clear()
+
     @property
     def running(self) -> bool:
         return not self._stop.is_set()
 
-    def _flush_buffer(self) -> None:
+    def _flush_buffer(self, *, finish_text: bool = False) -> None:
+        if finish_text and self._pending:
+            self._out_buffer.append(self._pending)
+            self._pending = ""
+        if self._raw_buffer:
+            self.raw_received.emit(bytes(self._raw_buffer))
+            self._raw_buffer.clear()
+            self._last_emit = time.monotonic()
         if not self._out_buffer:
             return
         payload = "".join(self._out_buffer)
@@ -86,31 +123,32 @@ class SerialReader(QObject):
                     self.error_occurred.emit(str(exc))
                     break
 
-                if not chunk:
-                    if self._out_buffer and (time.monotonic() - self._last_emit) >= self._batch_interval:
+                if chunk and self._raw_mode.is_set():
+                    if self._out_buffer or self._pending:
+                        self._flush_buffer(finish_text=True)
+                    self._raw_buffer.extend(chunk)
+                elif chunk:
+                    if self._raw_buffer:
                         self._flush_buffer()
-                    continue
+                    text = self._pending + chunk.decode(self._encoding, errors="replace")
+                    partial = _PARTIAL_ESCAPE_RE.search(text)
+                    if partial:
+                        self._pending = text[partial.start():]
+                        text = text[:partial.start()]
+                    else:
+                        self._pending = ""
 
-                text = self._pending + chunk.decode(self._encoding, errors="replace")
-                partial = _PARTIAL_ESCAPE_RE.search(text)
-                if partial:
-                    self._pending = text[partial.start():]
-                    text = text[:partial.start()]
-                else:
-                    self._pending = ""
+                    if text:
+                        self._out_buffer.append(text)
+                        self._out_len += len(text)
 
-                if text:
-                    self._out_buffer.append(text)
-                    self._out_len += len(text)
-                    if (
-                        self._batch_interval == 0.0
-                        or self._out_len >= self._max_batch_chars
-                        or (time.monotonic() - self._last_emit) >= self._batch_interval
-                    ):
-                        self._flush_buffer()
+                size = self._out_len + len(self._raw_buffer)
+                if size and (
+                    self._batch_interval == 0.0
+                    or size >= self._max_batch_chars
+                    or (time.monotonic() - self._last_emit) >= self._batch_interval
+                ):
+                    self._flush_buffer()
         finally:
-            if self._pending:
-                self._out_buffer.append(self._pending)
-                self._pending = ""
-            self._flush_buffer()
+            self._flush_buffer(finish_text=True)
             self.finished.emit()

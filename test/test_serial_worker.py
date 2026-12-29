@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.serial_worker import SerialReader
+from src.serial_worker import SerialReader, format_hex
 
 
 class _FakeSerial:
@@ -115,3 +115,38 @@ def test_serial_reader_stop_updates_running_property():
     assert reader.running
     reader.stop()
     assert not reader.running
+
+
+def test_hex_view_preserves_binary_data_across_reads():
+    ref: list[SerialReader] = []
+    port = _FakeSerial([b"Hello\n", b"\x00\xff\x80\x1b[31"], ref)
+    reader = SerialReader(port, batch_interval_ms=5000)
+    ref.append(reader)
+    raw, text = [], []
+    reader.raw_received.connect(raw.append)
+    reader.data_received.connect(text.append)
+    reader.set_raw_mode(True)
+    reader.run()
+
+    assert text == []
+    assert raw == [b"Hello\n\x00\xff\x80\x1b[31"]
+    assert format_hex(raw[0]) == "48 65 6C 6C 6F 0A 00 FF 80 1B 5B 33 31"
+
+
+def test_mode_changes_keep_buffered_data_in_order():
+    class SwitchingSerial:
+        def read(self, size):
+            mode, chunk = next(reads)
+            reader.set_raw_mode(mode)
+            if not chunk:
+                reader.stop()
+            return chunk
+
+    reads = iter([(False, b"hi\x1b["), (True, b"\xff"), (False, b"ok"), (False, b"")])
+    reader = SerialReader(SwitchingSerial(), batch_interval_ms=5000)
+    received = []
+    reader.data_received.connect(received.append)
+    reader.raw_received.connect(received.append)
+    reader.run()
+
+    assert received == ["hi\x1b[", b"\xff", "ok"]

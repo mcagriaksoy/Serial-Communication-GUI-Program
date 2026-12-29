@@ -12,9 +12,10 @@ from __future__ import annotations
 import webbrowser
 
 from PySide6.QtCore import QEvent, Qt, QThread, QTimer
-from PySide6.QtGui import QFont, QKeySequence, QShortcut
+from PySide6.QtGui import QFont, QKeySequence, QShortcut, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -50,7 +51,7 @@ from .macros import (
 )
 from .sequence_dialog import SequenceDialog
 from .serial_ports import available_ports, display_name, port_details_by_device
-from .serial_worker import SerialReader
+from .serial_worker import HEX_COLUMNS, SerialReader, format_hex
 from .settings_dialog import PreferencesDialog
 from .settings_store import SettingsStore
 from .theme import (
@@ -109,6 +110,7 @@ class MainWindow(QMainWindow):
         self._connected = False
         self._rx_bytes = 0
         self._tx_bytes = 0
+        self._hex_column = 0
         self._ansi = AnsiHtmlConverter()
         self._history: list[str] = []
         self._history_index = -1
@@ -121,7 +123,7 @@ class MainWindow(QMainWindow):
 
         self._build_history_bar()
         self._build_macro_bar()
-        self._build_terminal_theme_toggle()
+        self._build_terminal_toggles()
         self._populate_combos()
         self._wire_signals()
         self.ui.send_data_text.document().setDocumentMargin(2)
@@ -196,7 +198,13 @@ class MainWindow(QMainWindow):
             return override
         return resolve_theme(self.settings.get("theme", DEFAULT_THEME))
 
-    def _build_terminal_theme_toggle(self) -> None:
+    def _build_terminal_toggles(self) -> None:
+        self._hex_btn = QCheckBox(self)
+        self._hex_btn.toggled.connect(self._toggle_hex)
+        self.ui.terminalHeaderLayout.insertWidget(
+            self.ui.terminalHeaderLayout.count() - 1, self._hex_btn
+        )
+
         self._terminal_theme_btn = QPushButton(self)
         self._terminal_theme_btn.setObjectName("terminalThemeToggle")
         self._terminal_theme_btn.setCheckable(True)
@@ -205,6 +213,10 @@ class MainWindow(QMainWindow):
         self.ui.terminalHeaderLayout.insertWidget(
             self.ui.terminalHeaderLayout.count() - 1, self._terminal_theme_btn
         )
+
+    def _toggle_hex(self, enabled: bool) -> None:
+        if self._worker is not None:
+            self._worker.set_raw_mode(enabled)
 
     def _toggle_terminal_theme(self) -> None:
         current = self._effective_terminal_theme()
@@ -301,6 +313,8 @@ class MainWindow(QMainWindow):
         ui.label_27.setText(tr("label.timeout"))
         ui.label.setText(tr("label.lineending"))
         ui.terminalTitleLabel.setText(tr("label.terminal"))
+        self._hex_btn.setText(tr("terminal.hex"))
+        self._hex_btn.setToolTip(tr("terminal.hex_tooltip"))
         ui.send_button.setText(tr("button.send"))
         ui.donateButton.setText(tr("button.support"))
         ui.indicate_button.setToolTip("TX activity indicator")
@@ -394,7 +408,9 @@ class MainWindow(QMainWindow):
         self._worker = SerialReader(self._serial, encoding=encoding)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
+        self._worker.set_raw_mode(self._hex_btn.isChecked())
         self._worker.data_received.connect(self._on_data_received)
+        self._worker.raw_received.connect(self._on_data_received)
         self._worker.error_occurred.connect(self._on_serial_error)
         self._worker.finished.connect(self._thread.quit)
         self._worker.finished.connect(self._worker.deleteLater)
@@ -465,17 +481,39 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # Data
     # ------------------------------------------------------------------
-    def _on_data_received(self, text: str) -> None:
-        encoding = str(self.settings.get("encoding", "utf-8"))
-        self._rx_bytes += len(text.encode(encoding, errors="replace"))
-        if self.settings.get("timestamps", False):
-            text = self._prefix_timestamps(text)
-
+    def _terminal_cursor(self, *, hex_view: bool = False) -> QTextCursor:
         edit = self.ui.data_textEdit
         cursor = edit.textCursor()
-        cursor.movePosition(cursor.MoveOperation.End)
+        cursor.movePosition(QTextCursor.MoveOperation.End)
+        if cursor.atBlockStart():
+            self._hex_column = 0
+        elif hex_view != bool(self._hex_column):
+            # Qt stores the text renderer's <br> as a line separator within a block.
+            if edit.document().characterAt(cursor.position() - 1) != "\u2028":
+                cursor.insertBlock()
+            self._hex_column = 0
         edit.setTextCursor(cursor)
-        edit.insertHtml(self._ansi.convert(text))
+        return cursor
+
+    def _on_data_received(self, data: str | bytes) -> None:
+        edit = self.ui.data_textEdit
+        cursor = self._terminal_cursor(hex_view=isinstance(data, bytes))
+        # Queued batches keep the mode in which they were read.
+        if isinstance(data, bytes):
+            self._rx_bytes += len(data)
+            self._ansi.reset()
+            fmt = QTextCharFormat()
+            fmt.setFontStyleHint(QFont.StyleHint.Monospace)
+            fmt.setFontFixedPitch(True)
+            cursor.insertText(format_hex(data, self._hex_column), fmt)
+            # Keep a full row until the next batch so we never add a trailing newline.
+            self._hex_column = (self._hex_column + len(data)) % HEX_COLUMNS or HEX_COLUMNS
+        else:
+            encoding = str(self.settings.get("encoding", "utf-8"))
+            self._rx_bytes += len(data.encode(encoding, errors="replace"))
+            if self.settings.get("timestamps", False):
+                data = self._prefix_timestamps(data)
+            edit.insertHtml(self._ansi.convert(data))
         if self.settings.get("auto_scroll", True):
             edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
         self._update_counters()
@@ -518,9 +556,7 @@ class MainWindow(QMainWindow):
         from html import escape
 
         edit = self.ui.data_textEdit
-        cursor = edit.textCursor()
-        cursor.movePosition(cursor.MoveOperation.End)
-        edit.setTextCursor(cursor)
+        self._terminal_cursor()
         safe = escape(text).replace("\n", "<br>")
         edit.insertHtml(f'<span style="color:#61afef;">&gt;&gt; {safe}</span><br>')
         if self.settings.get("auto_scroll", True):
