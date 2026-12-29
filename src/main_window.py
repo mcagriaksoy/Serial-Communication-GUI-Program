@@ -51,6 +51,7 @@ from .macros import (
 from .sequence_dialog import SequenceDialog
 from .serial_ports import available_ports, display_name, port_details_by_device
 from .serial_worker import SerialReader
+from .session_log import SessionLog
 from .settings_dialog import PreferencesDialog
 from .settings_store import SettingsStore
 from .theme import (
@@ -391,11 +392,18 @@ class MainWindow(QMainWindow):
     def _start_worker(self, port: str) -> None:
         self._thread = QThread(self)
         encoding = str(self.settings.get("encoding", "utf-8"))
-        self._worker = SerialReader(self._serial, encoding=encoding)
+        log, log_error = None, None
+        if self.settings.get("log_to_file", False):
+            try:
+                log = SessionLog(str(self.settings.get("log_file", "")))
+            except (OSError, ValueError) as exc:
+                log_error = str(exc)
+        self._worker = SerialReader(self._serial, encoding=encoding, log=log)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
         self._worker.data_received.connect(self._on_data_received)
         self._worker.error_occurred.connect(self._on_serial_error)
+        self._worker.log_failed.connect(self._on_log_failed)
         self._worker.finished.connect(self._thread.quit)
         self._worker.finished.connect(self._worker.deleteLater)
         self._thread.finished.connect(self._thread.deleteLater)
@@ -405,6 +413,8 @@ class MainWindow(QMainWindow):
         self._set_config_enabled(False)
         self._set_status("connected")
         self.ui.start_button.setText(self.translator.tr("button.disconnect"))
+        if log_error is not None:
+            self._on_log_failed(log_error)
 
     def _disconnect(self) -> None:
         # Mark as disconnected first so a late read error during shutdown is
@@ -447,6 +457,14 @@ class MainWindow(QMainWindow):
             f"{message}",
         )
         self._disconnect()
+
+    def _on_log_failed(self, message: str) -> None:
+        QMessageBox.warning(
+            self,
+            "Log file error",
+            "Received data is not being saved to the log file. "
+            f"The terminal keeps working.\n{message}",
+        )
 
     def _set_config_enabled(self, enabled: bool) -> None:
         for name in (
