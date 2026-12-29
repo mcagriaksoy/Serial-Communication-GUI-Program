@@ -178,6 +178,23 @@ On Linux, if the application cannot create a window, install the usual Qt/X11
 runtime packages for your distribution (for example `libxcb-cursor0` on recent
 Debian/Ubuntu releases).
 
+### Linux desktop entry (optional)
+
+The repository ships `afcom.desktop` so GNOME/KDE docks and launchers show the
+AFCOM name and icon. For the current user:
+
+```bash
+mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/512x512/apps
+cp afcom.desktop ~/.local/share/applications/
+cp img/icon.png ~/.local/share/icons/hicolor/512x512/apps/afcom.png
+update-desktop-database ~/.local/share/applications 2>/dev/null || true
+```
+
+`Exec=afcom` assumes the `afcom` command from `pip install afcom` (or
+`pip install -e .`) is on your `PATH`. When running from a source checkout,
+edit `Exec=` in `~/.local/share/applications/afcom.desktop` to use `/path/to/run.sh`
+instead. Remove both files to uninstall the entry.
+
 ## Quick start
 
 1. Connect your device and click **⟳ Scan ports**.

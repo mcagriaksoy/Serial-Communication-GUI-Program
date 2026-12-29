@@ -31,12 +31,11 @@ def run(argv: list[str] | None = None) -> int:
     QGuiApplication.setApplicationName(APP_NAME)
     QGuiApplication.setApplicationDisplayName(APP_NAME)
     QGuiApplication.setApplicationVersion(APP_VERSION)
+    # Matches the installed afcom.desktop so docks and taskbars resolve the
+    # app icon/name on both X11 and Wayland.
     if sys.platform.startswith("linux"):
         QLoggingCategory.setFilterRules("qt.qpa.services.warning=false")
-        if getattr(sys, "frozen", False):
-            QGuiApplication.setDesktopFileName("afcom")
-    else:
-        QGuiApplication.setDesktopFileName("afcom")
+    QGuiApplication.setDesktopFileName("afcom")
 
     app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
 
