@@ -8,9 +8,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QFontComboBox,
     QFormLayout,
     QGroupBox,
+    QHBoxLayout,
+    QLineEdit,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QVBoxLayout,
@@ -90,11 +94,25 @@ class PreferencesDialog(QDialog):
         self._ts_format_combo = QComboBox(connection)
         self._ts_format_combo.addItems(["HH:MM:SS.mmm", "HH:MM:SS"])
 
+        self._log_cb = QCheckBox("Save received data to a file (applies on next connect)", connection)
+        self._log_path_edit = QLineEdit(connection)
+        self._log_browse_btn = QPushButton("Browse…", connection)
+        log_row = QHBoxLayout()
+        log_row.addWidget(self._log_path_edit)
+        log_row.addWidget(self._log_browse_btn)
+        self._log_path_edit.setEnabled(False)
+        self._log_browse_btn.setEnabled(False)
+        self._log_cb.toggled.connect(self._log_path_edit.setEnabled)
+        self._log_cb.toggled.connect(self._log_browse_btn.setEnabled)
+        self._log_browse_btn.clicked.connect(self._browse_log_file)
+
         conn_form.addRow("Encoding", self._encoding_combo)
         conn_form.addRow("Timestamp format", self._ts_format_combo)
         conn_form.addRow("", self._remember_port_cb)
         conn_form.addRow("", self._local_echo_cb)
         conn_form.addRow("", self._timestamps_cb)
+        conn_form.addRow("", self._log_cb)
+        conn_form.addRow("Log file", log_row)
         root.addWidget(connection)
 
         # Buttons
@@ -150,8 +168,27 @@ class PreferencesDialog(QDialog):
         self._remember_port_cb.setChecked(bool(data.get("remember_port", True)))
         self._local_echo_cb.setChecked(bool(data.get("local_echo", False)))
         self._timestamps_cb.setChecked(bool(data.get("timestamps", False)))
+        self._log_cb.setChecked(bool(data.get("log_to_file", False)))
+        self._log_path_edit.setText(str(data.get("log_file", "")))
+
+    def _browse_log_file(self) -> None:
+        # The log is appended to, so an overwrite prompt would be misleading.
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Choose log file",
+            self._log_path_edit.text(),
+            "Log files (*.log *.txt);;All files (*)",
+            options=QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if path:
+            self._log_path_edit.setText(path)
 
     def _on_accept(self) -> None:
+        log_file = self._log_path_edit.text().strip()
+        if self._log_cb.isChecked() and not log_file:
+            QMessageBox.warning(self, "Log file", "Choose a file to save received data to.")
+            self._log_path_edit.setFocus()
+            return
         self._settings.update(
             {
                 "theme": _THEMES[self._theme_combo.currentIndex()],
@@ -167,6 +204,8 @@ class PreferencesDialog(QDialog):
                 "remember_port": self._remember_port_cb.isChecked(),
                 "local_echo": self._local_echo_cb.isChecked(),
                 "timestamps": self._timestamps_cb.isChecked(),
+                "log_to_file": self._log_cb.isChecked(),
+                "log_file": log_file,
             }
         )
         self._settings.save()

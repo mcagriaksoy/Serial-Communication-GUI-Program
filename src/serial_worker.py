@@ -20,6 +20,8 @@ except ImportError:  # pragma: no cover
     Serial = object  # type: ignore[assignment]
     SerialException = Exception  # type: ignore[assignment]
 
+from .session_log import SessionLog
+
 # A trailing, possibly incomplete ANSI escape sequence is withheld until the
 # next read so that colour codes are not split across two emissions.
 _PARTIAL_ESCAPE_RE = re.compile(r"\x1b(?:\[[0-9;?]*)?$")
@@ -30,6 +32,7 @@ class SerialReader(QObject):
 
     data_received = Signal(str)
     error_occurred = Signal(str)
+    log_failed = Signal(str)
     finished = Signal()
 
     def __init__(
@@ -38,6 +41,7 @@ class SerialReader(QObject):
         encoding: str = "utf-8",
         batch_interval_ms: float = 16.0,
         max_batch_chars: int = 4096,
+        log: SessionLog | None = None,
     ) -> None:
         super().__init__()
         self._serial = serial_port
@@ -49,6 +53,7 @@ class SerialReader(QObject):
         self._out_buffer: list[str] = []
         self._out_len = 0
         self._last_emit = 0.0
+        self._log = log
 
     # -- control -----------------------------------------------------------
     def stop(self) -> None:
@@ -67,6 +72,26 @@ class SerialReader(QObject):
         self._out_len = 0
         self._last_emit = time.monotonic()
         self.data_received.emit(payload)
+
+    # -- logging -----------------------------------------------------------
+    def _write_log(self, chunk: bytes) -> None:
+        if self._log is None:
+            return
+        try:
+            self._log.write(chunk)
+        except OSError as exc:
+            # Logging must never interrupt the live terminal.
+            self._close_log()
+            self.log_failed.emit(str(exc))
+
+    def _close_log(self) -> None:
+        log, self._log = self._log, None
+        if log is None:
+            return
+        try:
+            log.close()
+        except OSError:
+            pass
 
     # -- main loop ---------------------------------------------------------
     def run(self) -> None:
@@ -91,6 +116,7 @@ class SerialReader(QObject):
                         self._flush_buffer()
                     continue
 
+                self._write_log(chunk)
                 text = self._pending + chunk.decode(self._encoding, errors="replace")
                 partial = _PARTIAL_ESCAPE_RE.search(text)
                 if partial:
@@ -109,6 +135,7 @@ class SerialReader(QObject):
                     ):
                         self._flush_buffer()
         finally:
+            self._close_log()
             if self._pending:
                 self._out_buffer.append(self._pending)
                 self._pending = ""

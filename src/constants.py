@@ -104,6 +104,8 @@ DEFAULT_SETTINGS = {
     "timestamps": False,
     "timestamp_format": "ms",
     "local_echo": False,
+    "log_to_file": False,
+    "log_file": "",
     "macros": DEFAULT_MACROS,
     "sequence": [],
     "sequence_repeat": False,
