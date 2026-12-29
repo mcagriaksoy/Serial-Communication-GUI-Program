@@ -101,6 +101,10 @@ class MainWindow(QMainWindow):
         self._worker: SerialReader | None = None
         self._thread: QThread | None = None
         self._connected = False
+        self._current_port: str | None = None
+        self._reconnect_timer = QTimer(self)
+        self._reconnect_timer.setInterval(2000)
+        self._reconnect_timer.timeout.connect(self._retry_reconnect)
         self._rx_bytes = 0
         self._tx_bytes = 0
         self._ansi = AnsiHtmlConverter()
@@ -339,6 +343,7 @@ class MainWindow(QMainWindow):
         if self._connected:
             self._disconnect()
             return
+        self._cancel_reconnect()
 
         port = self.ui.port_comboBox.currentData() or self.ui.port_comboBox.currentText().strip()
         if not port or port == _NO_PORT_TEXT:
@@ -383,6 +388,8 @@ class MainWindow(QMainWindow):
             ui.options_textEdit.setPlainText(f"Port: {port}")
 
     def _start_worker(self, port: str) -> None:
+        self._current_port = port
+        self._reconnect_timer.stop()
         self._thread = QThread(self)
         encoding = str(self.settings.get("encoding", "utf-8"))
         self._worker = SerialReader(self._serial, encoding=encoding)
@@ -404,6 +411,7 @@ class MainWindow(QMainWindow):
         # Mark as disconnected first so a late read error during shutdown is
         # ignored by the error handler.
         self._connected = False
+        self._cancel_reconnect()
         worker, thread = self._worker, self._thread
         self._worker = None
         self._thread = None
@@ -434,6 +442,13 @@ class MainWindow(QMainWindow):
         if not self._connected:
             # Error raised while we were deliberately tearing the port down.
             return
+        port = self._current_port
+        if self.settings.get("auto_reconnect", False) and port:
+            self._disconnect()
+            self._set_status("reconnecting")
+            self.ui.options_textEdit.setPlainText(f"Reconnecting to {port}…")
+            self._reconnect_timer.start()
+            return
         QMessageBox.warning(
             self,
             "Serial port error",
@@ -441,6 +456,22 @@ class MainWindow(QMainWindow):
             f"{message}",
         )
         self._disconnect()
+
+    def _cancel_reconnect(self) -> None:
+        if self._reconnect_timer.isActive():
+            self._reconnect_timer.stop()
+
+    def _retry_reconnect(self) -> None:
+        port = self._current_port
+        if not port:
+            self._cancel_reconnect()
+            return
+        try:
+            self._open_serial(port)
+        except Exception:
+            return
+        self._reconnect_timer.stop()
+        self._start_worker(port)
 
     def _set_config_enabled(self, enabled: bool) -> None:
         for name in (
@@ -599,6 +630,7 @@ class MainWindow(QMainWindow):
         labels = {
             "connected": self.translator.tr("status.connected"),
             "disconnected": self.translator.tr("status.disconnected"),
+            "reconnecting": self.translator.tr("status.reconnecting"),
             "idle": self.translator.tr("status.idle"),
         }
         self.ui.status_label.setText(labels.get(state, labels["idle"]))
@@ -912,6 +944,7 @@ class MainWindow(QMainWindow):
         return super().eventFilter(obj, event)
 
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        self._cancel_reconnect()
         if self._connected:
             self._disconnect()
         super().closeEvent(event)
