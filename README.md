@@ -207,6 +207,7 @@ flow control** — the most common configuration for development boards.
 | `Ctrl+Enter` | Send (from the Send button shortcut) |
 | `Ctrl+A` | Select all terminal text |
 | `Ctrl+C` | Copy selected terminal text |
+| `Ctrl+F` | Find text in the terminal (`Enter` / `Shift+Enter` for next / previous, `Esc` to close) |
 
 ## Using the terminal
 

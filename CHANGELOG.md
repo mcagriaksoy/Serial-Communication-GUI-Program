@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Press `Ctrl+1` through `Ctrl+4` to run one of the first four Quick Scripts or edit an empty slot.
+- Press `Ctrl+F` to search the terminal and jump between matches.
 
 ## [1.9.3] - 2026-12-27
 
