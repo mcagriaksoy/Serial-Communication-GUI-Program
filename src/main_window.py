@@ -40,6 +40,7 @@ from .constants import (
     STOP_BITS_LIST,
     TIMEOUT_LIST,
 )
+from .hex_view import bytes_to_hex
 from .macro_dialog import MacroDialog
 from .macros import (
     MACRO_SLOT_COUNT,
@@ -123,6 +124,7 @@ class MainWindow(QMainWindow):
         self._build_history_bar()
         self._build_macro_bar()
         self._build_terminal_theme_toggle()
+        self._build_hex_view_toggle()
         self._populate_combos()
         self._wire_signals()
         self.ui.send_data_text.document().setDocumentMargin(2)
@@ -214,6 +216,22 @@ class MainWindow(QMainWindow):
         self.settings.save()
         self.apply_appearance()
 
+    def _build_hex_view_toggle(self) -> None:
+        self._hex_view_btn = QPushButton(self)
+        self._hex_view_btn.setObjectName("hexViewToggle")
+        self._hex_view_btn.setCheckable(True)
+        self._hex_view_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._hex_view_btn.setChecked(bool(self.settings.get("hex_view", False)))
+        self._hex_view_btn.clicked.connect(self._toggle_hex_view)
+        self.ui.terminalHeaderLayout.insertWidget(
+            self.ui.terminalHeaderLayout.count() - 1, self._hex_view_btn
+        )
+
+    def _toggle_hex_view(self) -> None:
+        enabled = self._hex_view_btn.isChecked()
+        self.settings.set("hex_view", enabled)
+        self.settings.save()
+
     def apply_appearance(self) -> None:
         """(Re)apply the Adwaita theme and the terminal font from settings."""
         theme = self.settings.get("theme", DEFAULT_THEME)
@@ -243,6 +261,8 @@ class MainWindow(QMainWindow):
             self._terminal_theme_btn.setChecked(is_dark_term)
             self._terminal_theme_btn.setText("☾" if is_dark_term else "☀")
             self._terminal_theme_btn.setToolTip(self.translator.tr("terminal.theme_tooltip"))
+        if hasattr(self, "_hex_view_btn"):
+            self._hex_view_btn.setToolTip(self.translator.tr("terminal.hex_tooltip"))
 
         document = self.ui.data_textEdit.document()
         document.setDefaultFont(QFont(terminal_font, terminal_size))
@@ -313,6 +333,9 @@ class MainWindow(QMainWindow):
         ui.send_data_text.setPlaceholderText(tr("send.placeholder"))
         if hasattr(self, "_terminal_theme_btn"):
             self._terminal_theme_btn.setToolTip(tr("terminal.theme_tooltip"))
+        if hasattr(self, "_hex_view_btn"):
+            self._hex_view_btn.setText(tr("terminal.hex_label"))
+            self._hex_view_btn.setToolTip(tr("terminal.hex_tooltip"))
 
         self._set_status("connected" if self._connected else "idle")
 
@@ -485,7 +508,8 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     def _on_data_received(self, text: str) -> None:
         encoding = str(self.settings.get("encoding", "utf-8"))
-        self._rx_bytes += len(text.encode(encoding, errors="replace"))
+        raw = text.encode(encoding, errors="replace")
+        self._rx_bytes += len(raw)
         if self.settings.get("timestamps", False):
             text = self._prefix_timestamps(text)
 
@@ -493,7 +517,10 @@ class MainWindow(QMainWindow):
         cursor = edit.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         edit.setTextCursor(cursor)
-        edit.insertHtml(self._ansi.convert(text))
+        if self._hex_view_btn.isChecked():
+            edit.insertHtml(f"{bytes_to_hex(raw)}<br>")
+        else:
+            edit.insertHtml(self._ansi.convert(text))
         if self.settings.get("auto_scroll", True):
             edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
         self._update_counters()

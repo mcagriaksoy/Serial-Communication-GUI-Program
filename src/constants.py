@@ -91,6 +91,7 @@ DEFAULT_MACROS = [
 DEFAULT_SETTINGS = {
     "theme": DEFAULT_THEME,
     "terminal_theme": "auto",
+    "hex_view": False,
     "font_family": DEFAULT_FONT_FAMILY,
     "font_size": DEFAULT_FONT_SIZE,
     "language": "en",
