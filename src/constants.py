@@ -99,6 +99,7 @@ DEFAULT_SETTINGS = {
     "line_wrap": True,
     "max_lines": 5000,
     "remember_port": True,
+    "auto_reconnect": False,
     "last_port": "",
     "last_baud": "115200",
     "encoding": "utf-8",

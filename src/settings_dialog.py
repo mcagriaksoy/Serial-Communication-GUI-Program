@@ -88,6 +88,7 @@ class PreferencesDialog(QDialog):
         self._encoding_combo.addItems(["UTF-8", "ASCII", "Latin-1"])
 
         self._remember_port_cb = QCheckBox("Remember last port & baud rate", connection)
+        self._auto_reconnect_cb = QCheckBox("Auto-reconnect when port drops", connection)
         self._local_echo_cb = QCheckBox("Local echo (show sent commands)", connection)
         self._timestamps_cb = QCheckBox("Prefix lines with timestamps", connection)
 
@@ -109,6 +110,7 @@ class PreferencesDialog(QDialog):
         conn_form.addRow("Encoding", self._encoding_combo)
         conn_form.addRow("Timestamp format", self._ts_format_combo)
         conn_form.addRow("", self._remember_port_cb)
+        conn_form.addRow("", self._auto_reconnect_cb)
         conn_form.addRow("", self._local_echo_cb)
         conn_form.addRow("", self._timestamps_cb)
         conn_form.addRow("", self._log_cb)
@@ -166,6 +168,7 @@ class PreferencesDialog(QDialog):
         )
 
         self._remember_port_cb.setChecked(bool(data.get("remember_port", True)))
+        self._auto_reconnect_cb.setChecked(bool(data.get("auto_reconnect", False)))
         self._local_echo_cb.setChecked(bool(data.get("local_echo", False)))
         self._timestamps_cb.setChecked(bool(data.get("timestamps", False)))
         self._log_cb.setChecked(bool(data.get("log_to_file", False)))
@@ -202,6 +205,7 @@ class PreferencesDialog(QDialog):
                 "encoding": _ENCODINGS[self._encoding_combo.currentIndex()],
                 "timestamp_format": _TS_FORMATS[self._ts_format_combo.currentIndex()],
                 "remember_port": self._remember_port_cb.isChecked(),
+                "auto_reconnect": self._auto_reconnect_cb.isChecked(),
                 "local_echo": self._local_echo_cb.isChecked(),
                 "timestamps": self._timestamps_cb.isChecked(),
                 "log_to_file": self._log_cb.isChecked(),

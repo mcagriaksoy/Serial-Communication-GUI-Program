@@ -193,7 +193,7 @@ def _make_sequence_dialog(sequence=None, repeat=False, macros=None):
         sequence if sequence is not None else [],
         repeat,
         Translator("en"),
-        on_save=lambda seq, rep: saved.append((seq, rep)),
+        on_save=lambda seq, rep, _macros: saved.append((seq, rep)),
         on_run=lambda seq, rep: ran.append((seq, rep)),
         on_stop=lambda: stopped.append(True),
     )
