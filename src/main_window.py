@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import webbrowser
 
-from PySide6.QtCore import QEvent, Qt, QThread, QTimer
+from PySide6.QtCore import QByteArray, QEvent, Qt, QThread, QTimer
 from PySide6.QtGui import QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -104,6 +104,7 @@ class MainWindow(QMainWindow):
         ui_class = load_ui_class("main_window", "Ui_main_window")
         self.ui = ui_class()
         self.ui.setupUi(self)
+        self._restore_window_geometry()
 
         self._serial = None
         self._worker: SerialReader | None = None
@@ -973,7 +974,23 @@ class MainWindow(QMainWindow):
                 return True
         return super().eventFilter(obj, event)
 
+    def _restore_window_geometry(self) -> None:
+        saved = self.settings.get("window_geometry")
+        if isinstance(saved, str) and saved:
+            try:
+                self.restoreGeometry(QByteArray.fromBase64(saved.encode("ascii")))
+            except (UnicodeEncodeError, ValueError):
+                pass
+
+    def _save_window_geometry(self) -> None:
+        self.settings.set(
+            "window_geometry",
+            bytes(self.saveGeometry().toBase64()).decode("ascii"),
+        )
+        self.settings.save()
+
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
         if self._connected:
             self._disconnect()
+        self._save_window_geometry()
         super().closeEvent(event)
