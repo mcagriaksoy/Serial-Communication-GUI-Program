@@ -1,6 +1,7 @@
 include README.md
 include LICENSE
 include requirements.txt
+include afcom.desktop
 recursive-include ui *.ui *.qss *.qrc *.ico *.svg
 global-exclude __pycache__
 global-exclude *.py[cod]

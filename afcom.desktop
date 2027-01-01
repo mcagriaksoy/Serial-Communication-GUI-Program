@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AFCOM Client
+Comment=Cross-platform serial communication GUI client
+Exec=afcom
+Icon=afcom
+Terminal=false
+Categories=Utility;
+Keywords=serial;terminal;uart;com;port;

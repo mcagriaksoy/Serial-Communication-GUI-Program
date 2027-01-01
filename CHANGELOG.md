@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import and export Quick Scripts, Flow steps and the repeat setting as a JSON backup.
 - Press `Ctrl+1` through `Ctrl+4` to run one of the first four Quick Scripts or edit an empty slot.
 - Optional **Preferences** setting to append received serial data to a log file while connected.
+- Linux `.desktop` entry (`afcom.desktop`) and README installation snippet for proper taskbar icon and app name.
 
 ## [1.9.3] - 2026-12-27
 

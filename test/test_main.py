@@ -157,6 +157,15 @@ def test_port_names_returns_list():
     assert isinstance(names, list)
 
 
+def test_linux_desktop_entry_matches_app_id():
+    desktop = (ROOT / "afcom.desktop").read_text(encoding="utf-8")
+    assert "Type=Application" in desktop
+    assert "Exec=afcom" in desktop
+    assert "Icon=afcom" in desktop
+    app_source = (ROOT / "src" / "app.py").read_text(encoding="utf-8")
+    assert 'setDesktopFileName("afcom")' in app_source
+
+
 def test_display_name_hides_dev_prefix():
     assert display_name("/dev/ttyUSB0") == "ttyUSB0"
     assert display_name("/dev/ttyS0") == "ttyS0"
