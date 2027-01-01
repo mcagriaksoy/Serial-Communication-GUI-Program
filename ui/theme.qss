@@ -215,7 +215,8 @@ QPushButton#clearButton {
     padding: 3px 8px;
 }
 
-QPushButton#terminalThemeToggle {
+QPushButton#terminalThemeToggle,
+QPushButton#hexViewToggle {
     background-color: @btn_bg;
     color: @fg;
     border: 1px solid @border;
@@ -226,12 +227,14 @@ QPushButton#terminalThemeToggle {
     font-size: 11px;
 }
 
-QPushButton#terminalThemeToggle:hover {
+QPushButton#terminalThemeToggle:hover,
+QPushButton#hexViewToggle:hover {
     background-color: @btn_hover;
     border-color: @accent;
 }
 
-QPushButton#terminalThemeToggle:checked {
+QPushButton#terminalThemeToggle:checked,
+QPushButton#hexViewToggle:checked {
     background-color: #2b2b2b;
     color: #eeeeec;
     border-color: @border_strong;

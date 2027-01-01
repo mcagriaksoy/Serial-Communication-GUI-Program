@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Callable
 
 from PySide6.QtCore import Qt
@@ -11,17 +12,19 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QInputDialog,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
 )
 
 from .constants import DEFAULT_THEME
-from .macros import MAX_DELAY_MS, normalize_sequence
+from .macros import MAX_DELAY_MS, load_flow, normalize_sequence, save_flow
 from .theme import apply_windows_titlebar_theme, resolve_theme
 
 
@@ -50,7 +53,7 @@ class SequenceDialog(QDialog):
         sequence: list[dict[str, Any]],
         repeat: bool,
         translator,
-        on_save: Callable[[list[dict[str, Any]], bool], None],
+        on_save: Callable[[list[dict[str, Any]], bool, list[dict[str, str]]], None],
         on_run: Callable[[list[dict[str, Any]], bool], None],
         on_stop: Callable[[], None],
         theme: str = DEFAULT_THEME,
@@ -127,6 +130,9 @@ class SequenceDialog(QDialog):
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Close,
             self,
         )
+        action = QDialogButtonBox.ButtonRole.ActionRole
+        buttons.addButton(self._tr("seq.import"), action).clicked.connect(self._import_json)
+        buttons.addButton(self._tr("seq.export"), action).clicked.connect(self._export_json)
         buttons.accepted.connect(self._handle_save)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
@@ -135,6 +141,37 @@ class SequenceDialog(QDialog):
             self._append_step(step)
 
         apply_windows_titlebar_theme(self, resolve_theme(theme) == "dark")
+
+    def _import_json(self) -> None:
+        title = self._tr("seq.import")
+        filename, _ = QFileDialog.getOpenFileName(self, title, "", "JSON (*.json)")
+        if not filename:
+            return
+        try:
+            macros, sequence, repeat = load_flow(Path(filename))
+        except (OSError, ValueError, RecursionError):
+            QMessageBox.warning(self, title, self._tr("seq.import_error"))
+            return
+
+        self._macros = macros
+        self._palette.clear()
+        self._populate_palette()
+        self._seq_list.clear()
+        for step in sequence:
+            self._append_step(step)
+        self._repeat_cb.setChecked(repeat)
+
+    def _export_json(self) -> None:
+        title = self._tr("seq.export")
+        filename, _ = QFileDialog.getSaveFileName(self, title, "flow.json", "JSON (*.json)")
+        if not filename:
+            return
+        try:
+            save_flow(
+                Path(filename), self._macros, self.current_sequence(), self._repeat_cb.isChecked()
+            )
+        except (OSError, ValueError):
+            QMessageBox.warning(self, title, self._tr("seq.export_error"))
 
     def _populate_palette(self) -> None:
         for slot in self._macros:
@@ -227,11 +264,11 @@ class SequenceDialog(QDialog):
         return normalize_sequence(steps)
 
     def _handle_save(self) -> None:
-        self._on_save(self.current_sequence(), self._repeat_cb.isChecked())
+        self._on_save(self.current_sequence(), self._repeat_cb.isChecked(), self._macros)
         self.accept()
 
     def _handle_run(self) -> None:
         seq = self.current_sequence()
         repeat = self._repeat_cb.isChecked()
-        self._on_save(seq, repeat)
+        self._on_save(seq, repeat, self._macros)
         self._on_run(seq, repeat)

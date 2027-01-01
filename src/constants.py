@@ -91,6 +91,7 @@ DEFAULT_MACROS = [
 DEFAULT_SETTINGS = {
     "theme": DEFAULT_THEME,
     "terminal_theme": "auto",
+    "hex_view": False,
     "font_family": DEFAULT_FONT_FAMILY,
     "font_size": DEFAULT_FONT_SIZE,
     "language": "en",
@@ -105,6 +106,8 @@ DEFAULT_SETTINGS = {
     "timestamps": False,
     "timestamp_format": "ms",
     "local_echo": False,
+    "log_to_file": False,
+    "log_file": "",
     "macros": DEFAULT_MACROS,
     "sequence": [],
     "sequence_repeat": False,

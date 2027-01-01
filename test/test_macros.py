@@ -3,8 +3,11 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -15,9 +18,11 @@ from src.macros import (
     MACRO_SLOT_COUNT,
     MAX_DELAY_MS,
     expand_sequence,
+    load_flow,
     normalize_macros,
     normalize_sequence,
     parse_macro_script,
+    save_flow,
 )
 
 
@@ -100,3 +105,50 @@ def test_normalize_and_expand_sequence():
         ("send", "AT+RST"),
         ("delay", 100),
     ]
+
+
+def test_flow_round_trip_includes_extra_scripts_and_ordered_steps(tmp_path):
+    path = tmp_path / "flow.json"
+    macros = DEFAULT_MACROS + [{"name": "Ölçüm", "script": "  TEST\n#delay 100\n状態"}]
+    steps = [
+        {"type": "macro", "name": "Ölçüm"},
+        {"type": "delay", "ms": 80},
+        {"type": "send", "text": "  hello  "},
+        {"type": "clear"},
+    ]
+    save_flow(path, macros, steps, True)
+    assert load_flow(path) == (macros, steps, True)
+    assert set(json.loads(path.read_text(encoding="utf-8"))) == {
+        "macros", "sequence", "sequence_repeat"
+    }
+
+
+def test_load_flow_normalizes_slots_and_delays(tmp_path):
+    path = tmp_path / "flow.json"
+    path.write_text(json.dumps({
+        "macros": [{"name": "  A ", "script": "AT"}],
+        "sequence": [{"type": "delay", "ms": MAX_DELAY_MS + 1}],
+    }), encoding="utf-8-sig")
+    macros, sequence, repeat = load_flow(path)
+    assert macros == normalize_macros([{"name": "A", "script": "AT"}])
+    assert sequence == [{"type": "delay", "ms": MAX_DELAY_MS}]
+    assert repeat is False
+
+
+@pytest.mark.parametrize("data", [
+    b"{", b"\\xff", b"null", b"[]", b"{}", b'{"macros":[]}',
+    b'{"macros":{},"sequence":[]}',
+    b'{"macros":[null],"sequence":[]}',
+    b'{"macros":[{"name":"A","script":3}],"sequence":[]}',
+    br'{"macros":[{"name":"A","script":"\ud800"}],"sequence":[]}',
+    b'{"macros":[],"sequence":"bad"}',
+    b'{"macros":[],"sequence":[{"type":"clear"},{"type":"unknown"}]}',
+    b'{"macros":[],"sequence":[{"type":"delay","ms":1e400}]}',
+    b'{"macros":[],"sequence":[{"type":"send","text":false}]}',
+    b'{"macros":[],"sequence_repeat":"false","sequence":[]}',
+])
+def test_load_flow_rejects_malformed_backups(tmp_path, data):
+    path = tmp_path / "broken.json"
+    path.write_bytes(data)
+    with pytest.raises(ValueError):
+        load_flow(path)
