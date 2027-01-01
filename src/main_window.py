@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QMenu,
     QMessageBox,
@@ -120,11 +121,14 @@ class MainWindow(QMainWindow):
         self._sequence_repeat: bool = bool(settings.get("sequence_repeat", False))
         self._macro_buttons: list[QPushButton] = []
         self._macro_run_token = 0
+        self._search_matches: list = []
+        self._search_index = 0
 
         self._build_history_bar()
         self._build_macro_bar()
         self._build_terminal_theme_toggle()
         self._build_hex_view_toggle()
+        self._build_search_bar()
         self._populate_combos()
         self._wire_signals()
         self.ui.send_data_text.document().setDocumentMargin(2)
@@ -189,6 +193,10 @@ class MainWindow(QMainWindow):
         ui.actionAbout.triggered.connect(lambda: actions.show_about(self))
         ui.actionLegal.triggered.connect(lambda: actions.show_legal(self))
         ui.actionCheck_for_updates.triggered.connect(lambda: actions.check_for_updates(self))
+
+        search_shortcut = QShortcut(QKeySequence.StandardKey.Find, self)
+        search_shortcut.activated.connect(self._open_search_bar)
+        self._find_shortcut = search_shortcut
 
     # ------------------------------------------------------------------
     # Appearance / language
@@ -336,6 +344,8 @@ class MainWindow(QMainWindow):
         if hasattr(self, "_hex_view_btn"):
             self._hex_view_btn.setText(tr("terminal.hex_label"))
             self._hex_view_btn.setToolTip(tr("terminal.hex_tooltip"))
+        if hasattr(self, "_search_edit"):
+            self._refresh_search_labels()
 
         self._set_status("connected" if self._connected else "idle")
 
@@ -610,22 +620,125 @@ class MainWindow(QMainWindow):
         return f"{count / (1024 * 1024):.1f} MB"
 
     # ------------------------------------------------------------------
+    # Terminal search
+    # ------------------------------------------------------------------
+    def _build_search_bar(self) -> None:
+        bar = QWidget(self)
+        bar.setObjectName("terminalSearchBar")
+        layout = QHBoxLayout(bar)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(5)
+
+        self._search_edit = QLineEdit(bar)
+        self._search_edit.setObjectName("terminalSearchEdit")
+        self._search_edit.setClearButtonEnabled(True)
+        self._search_edit.installEventFilter(self)
+        self._search_edit.textChanged.connect(self._update_search)
+        layout.addWidget(self._search_edit, 1)
+
+        self._search_count = QLabel(bar)
+        self._search_count.setObjectName("terminalSearchCount")
+        layout.addWidget(self._search_count)
+
+        self._search_prev_btn = QPushButton("↑", bar)
+        self._search_prev_btn.setObjectName("terminalSearchButton")
+        self._search_prev_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._search_prev_btn.clicked.connect(lambda: self._find_match(-1))
+        layout.addWidget(self._search_prev_btn)
+
+        self._search_next_btn = QPushButton("↓", bar)
+        self._search_next_btn.setObjectName("terminalSearchButton")
+        self._search_next_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._search_next_btn.clicked.connect(lambda: self._find_match(1))
+        layout.addWidget(self._search_next_btn)
+
+        self._search_close_btn = QPushButton("✕", bar)
+        self._search_close_btn.setObjectName("terminalSearchButton")
+        self._search_close_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._search_close_btn.clicked.connect(self._close_search_bar)
+        layout.addWidget(self._search_close_btn)
+
+        self._search_bar = bar
+        self._search_bar.setVisible(False)
+        self.ui.terminalLayout.insertWidget(1, bar)
+        self._refresh_search_labels()
+
+    def _refresh_search_labels(self) -> None:
+        tr = self.translator.tr
+        self._search_edit.setPlaceholderText(tr("terminal.search_placeholder"))
+        self._search_prev_btn.setToolTip(tr("terminal.search_prev"))
+        self._search_next_btn.setToolTip(tr("terminal.search_next"))
+        self._search_close_btn.setToolTip(tr("terminal.search_close"))
+
+    def _open_search_bar(self) -> None:
+        self._search_bar.setVisible(True)
+        self._search_edit.setFocus()
+        self._search_edit.selectAll()
+        self._update_search()
+
+    def _close_search_bar(self) -> None:
+        self._search_bar.setVisible(False)
+        self._search_matches = []
+        self._search_index = 0
+        edit = self.ui.data_textEdit
+        cursor = edit.textCursor()
+        cursor.clearSelection()
+        edit.setTextCursor(cursor)
+        edit.setFocus()
+
+    def _update_search(self) -> None:
+        query = self._search_edit.text()
+        matches = []
+        if query:
+            document = self.ui.data_textEdit.document()
+            cursor = document.find(query)
+            while not cursor.isNull():
+                matches.append(cursor)
+                cursor = document.find(query, cursor.selectionEnd())
+        self._search_matches = matches
+        self._search_index = 0
+        self._select_search_match()
+
+    def _reset_search_matches(self) -> None:
+        if self._search_bar.isVisible():
+            self._update_search()
+
+    def _find_match(self, direction: int) -> None:
+        if not self._search_matches:
+            return
+        self._search_index = (self._search_index + direction) % len(self._search_matches)
+        self._select_search_match()
+
+    def _select_search_match(self) -> None:
+        total = len(self._search_matches)
+        if not total:
+            self._search_count.setText("0/0" if self._search_edit.text() else "")
+            return
+        self._search_count.setText(f"{self._search_index + 1}/{total}")
+        edit = self.ui.data_textEdit
+        edit.setTextCursor(self._search_matches[self._search_index])
+        edit.ensureCursorVisible()
+
+    # ------------------------------------------------------------------
     # Terminal actions
     # ------------------------------------------------------------------
     def _clear_terminal(self) -> None:
         self.ui.data_textEdit.clear()
         self._ansi.reset()
+        self._reset_search_matches()
 
     def _clear_buffers(self) -> None:
         self.ui.data_textEdit.clear()
         self.ui.send_data_text.clear()
         self._ansi.reset()
+        self._reset_search_matches()
 
     def _reset_terminal(self) -> None:
         self.ui.data_textEdit.clear()
         self.ui.send_data_text.clear()
         self._ansi.reset()
         self.reset_counters()
+        self._reset_search_matches()
 
     def reset_counters(self) -> None:
         self._rx_bytes = 0
@@ -962,6 +1075,16 @@ class MainWindow(QMainWindow):
     # Qt overrides
     # ------------------------------------------------------------------
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 (Qt naming)
+        if hasattr(self, "_search_edit") and obj is self._search_edit:
+            if event.type() == QEvent.Type.KeyPress:
+                key = event.key()
+                if key == Qt.Key.Key_Escape:
+                    self._close_search_bar()
+                    return True
+                if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                    direction = -1 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier else 1
+                    self._find_match(direction)
+                    return True
         if obj is self.ui.send_data_text and event.type() == QEvent.Type.KeyPress:
             key = event.key()
             if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -972,6 +1095,12 @@ class MainWindow(QMainWindow):
             if key == Qt.Key.Key_Down and self._navigate_history(1):
                 return True
         return super().eventFilter(obj, event)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        if event.key() == Qt.Key.Key_Escape and self._search_bar.isVisible():
+            self._close_search_bar()
+            return
+        super().keyPressEvent(event)
 
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
         if self._connected:
