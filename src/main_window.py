@@ -40,6 +40,7 @@ from .constants import (
     STOP_BITS_LIST,
     TIMEOUT_LIST,
 )
+from .find_bar import FindBar
 from .hex_view import bytes_to_hex
 from .macro_dialog import MacroDialog
 from .macros import (
@@ -121,6 +122,8 @@ class MainWindow(QMainWindow):
         self._macro_buttons: list[QPushButton] = []
         self._macro_run_token = 0
 
+        self._find_bar = FindBar(self.ui.data_textEdit, self.translator, self)
+        self.ui.terminalLayout.addWidget(self._find_bar)
         self._build_history_bar()
         self._build_macro_bar()
         self._build_terminal_theme_toggle()
@@ -179,6 +182,7 @@ class MainWindow(QMainWindow):
         ui.actionExit.triggered.connect(self.close)
         ui.actionCopy.triggered.connect(ui.data_textEdit.copy)
         ui.actionSelect_All.triggered.connect(ui.data_textEdit.selectAll)
+        ui.actionFind.triggered.connect(self._find_bar.open_bar)
         ui.actionClear_Screen.triggered.connect(self._clear_terminal)
         ui.actionClear_Cache.triggered.connect(self._clear_buffers)
         ui.actionReset_terminal.triggered.connect(self._reset_terminal)
@@ -299,6 +303,7 @@ class MainWindow(QMainWindow):
         ui.actionExit.setText(tr("action.exit"))
         ui.actionCopy.setText(tr("action.copy"))
         ui.actionSelect_All.setText(tr("action.select_all"))
+        ui.actionFind.setText(tr("action.find"))
         ui.actionClear_Screen.setText(tr("action.clear_screen"))
         ui.actionClear_Cache.setText(tr("action.clear_buffer"))
         ui.actionReset_terminal.setText(tr("action.reset_terminal"))
@@ -326,6 +331,7 @@ class MainWindow(QMainWindow):
         ui.donateButton.setText(tr("button.support"))
         ui.indicate_button.setToolTip("TX activity indicator")
         self._refresh_macro_bar()
+        self._find_bar.retranslate()
         ui.start_button.setText(
             tr("button.disconnect") if self._connected else tr("button.connect")
         )
@@ -513,17 +519,25 @@ class MainWindow(QMainWindow):
         if self.settings.get("timestamps", False):
             text = self._prefix_timestamps(text)
 
+        if self._hex_view_btn.isChecked():
+            self._append_html(f"{bytes_to_hex(raw)}<br>")
+        else:
+            self._append_html(self._ansi.convert(text))
+        self._update_counters()
+
+    def _append_html(self, html: str) -> None:
         edit = self.ui.data_textEdit
+        scroll_bar = edit.verticalScrollBar()
+        position = scroll_bar.value()
         cursor = edit.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         edit.setTextCursor(cursor)
-        if self._hex_view_btn.isChecked():
-            edit.insertHtml(f"{bytes_to_hex(raw)}<br>")
-        else:
-            edit.insertHtml(self._ansi.convert(text))
-        if self.settings.get("auto_scroll", True):
-            edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
-        self._update_counters()
+        edit.insertHtml(html)
+        if self._find_bar.has_match():
+            # Keep the match in view while data keeps arriving.
+            scroll_bar.setValue(position)
+        elif self.settings.get("auto_scroll", True):
+            scroll_bar.setValue(scroll_bar.maximum())
 
     def _prefix_timestamps(self, text: str) -> str:
         from datetime import datetime
@@ -562,14 +576,8 @@ class MainWindow(QMainWindow):
     def _echo_sent(self, text: str) -> None:
         from html import escape
 
-        edit = self.ui.data_textEdit
-        cursor = edit.textCursor()
-        cursor.movePosition(cursor.MoveOperation.End)
-        edit.setTextCursor(cursor)
         safe = escape(text).replace("\n", "<br>")
-        edit.insertHtml(f'<span style="color:#61afef;">&gt;&gt; {safe}</span><br>')
-        if self.settings.get("auto_scroll", True):
-            edit.verticalScrollBar().setValue(edit.verticalScrollBar().maximum())
+        self._append_html(f'<span style="color:#61afef;">&gt;&gt; {safe}</span><br>')
 
     def _send_data(self) -> None:
         if not self._connected or self._serial is None:

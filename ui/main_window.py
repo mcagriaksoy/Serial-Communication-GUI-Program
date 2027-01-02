@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'main_window.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.12.0
+## Created by: Qt User Interface Compiler version 6.12.1
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -44,6 +44,8 @@ class Ui_main_window(object):
         self.actionCopy.setObjectName(u"actionCopy")
         self.actionSelect_All = QAction(main_window)
         self.actionSelect_All.setObjectName(u"actionSelect_All")
+        self.actionFind = QAction(main_window)
+        self.actionFind.setObjectName(u"actionFind")
         self.actionClear_Screen = QAction(main_window)
         self.actionClear_Screen.setObjectName(u"actionClear_Screen")
         self.actionClear_Cache = QAction(main_window)
@@ -343,6 +345,7 @@ class Ui_main_window(object):
         self.menuFile.addAction(self.actionExit)
         self.menuEdit.addAction(self.actionCopy)
         self.menuEdit.addAction(self.actionSelect_All)
+        self.menuEdit.addAction(self.actionFind)
         self.menuEdit.addSeparator()
         self.menuEdit.addAction(self.actionClear_Screen)
         self.menuEdit.addAction(self.actionClear_Cache)
@@ -383,6 +386,10 @@ class Ui_main_window(object):
         self.actionSelect_All.setText(QCoreApplication.translate("main_window", u"Select All", None))
 #if QT_CONFIG(shortcut)
         self.actionSelect_All.setShortcut(QCoreApplication.translate("main_window", u"Ctrl+A", None))
+#endif // QT_CONFIG(shortcut)
+        self.actionFind.setText(QCoreApplication.translate("main_window", u"Find\u2026", None))
+#if QT_CONFIG(shortcut)
+        self.actionFind.setShortcut(QCoreApplication.translate("main_window", u"Ctrl+F", None))
 #endif // QT_CONFIG(shortcut)
         self.actionClear_Screen.setText(QCoreApplication.translate("main_window", u"Clear Screen", None))
         self.actionClear_Cache.setText(QCoreApplication.translate("main_window", u"Clear Buffers", None))

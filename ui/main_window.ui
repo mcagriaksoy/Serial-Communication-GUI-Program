@@ -493,6 +493,7 @@
     </property>
     <addaction name="actionCopy"/>
     <addaction name="actionSelect_All"/>
+    <addaction name="actionFind"/>
     <addaction name="separator"/>
     <addaction name="actionClear_Screen"/>
     <addaction name="actionClear_Cache"/>
@@ -576,6 +577,14 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+A</string>
+   </property>
+  </action>
+  <action name="actionFind">
+   <property name="text">
+    <string>Find…</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+F</string>
    </property>
   </action>
   <action name="actionClear_Screen">

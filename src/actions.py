@@ -146,6 +146,7 @@ microcontrollers, sensors, modems and development boards.</p>
   <li><b>Ctrl+1</b> to <b>Ctrl+4</b> — run the corresponding Quick Script or edit an empty slot</li>
   <li><b>↑</b> / <b>↓</b> — browse command history</li>
   <li><b>Ctrl+A</b> / <b>Ctrl+C</b> — select all / copy terminal text</li>
+  <li><b>Ctrl+F</b> — find text in the terminal</li>
 </ul>
 
 <h3>Useful features</h3>
@@ -194,6 +195,7 @@ haberleşmek için çok platformlu bir seri port (COM) istemcisidir.</p>
   <li><b>Ctrl+1</b> – <b>Ctrl+4</b> — ilgili Hızlı Scripti çalıştır veya boş yuvayı düzenle</li>
   <li><b>↑</b> / <b>↓</b> — komut geçmişinde gezin</li>
   <li><b>Ctrl+A</b> / <b>Ctrl+C</b> — tümünü seç / kopyala</li>
+  <li><b>Ctrl+F</b> — terminalde metin bul</li>
 </ul>
 
 <h3>Faydalı özellikler</h3>
