@@ -41,6 +41,7 @@ from .constants import (
     TIMEOUT_LIST,
 )
 from .find_bar import FindBar
+from .hex_view import bytes_to_hex
 from .macro_dialog import MacroDialog
 from .macros import (
     MACRO_SLOT_COUNT,
@@ -52,6 +53,7 @@ from .macros import (
 from .sequence_dialog import SequenceDialog
 from .serial_ports import available_ports, display_name, port_details_by_device
 from .serial_worker import SerialReader
+from .session_log import SessionLog
 from .settings_dialog import PreferencesDialog
 from .settings_store import SettingsStore
 from .theme import (
@@ -125,6 +127,7 @@ class MainWindow(QMainWindow):
         self._build_history_bar()
         self._build_macro_bar()
         self._build_terminal_theme_toggle()
+        self._build_hex_view_toggle()
         self._populate_combos()
         self._wire_signals()
         self.ui.send_data_text.document().setDocumentMargin(2)
@@ -217,6 +220,22 @@ class MainWindow(QMainWindow):
         self.settings.save()
         self.apply_appearance()
 
+    def _build_hex_view_toggle(self) -> None:
+        self._hex_view_btn = QPushButton(self)
+        self._hex_view_btn.setObjectName("hexViewToggle")
+        self._hex_view_btn.setCheckable(True)
+        self._hex_view_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._hex_view_btn.setChecked(bool(self.settings.get("hex_view", False)))
+        self._hex_view_btn.clicked.connect(self._toggle_hex_view)
+        self.ui.terminalHeaderLayout.insertWidget(
+            self.ui.terminalHeaderLayout.count() - 1, self._hex_view_btn
+        )
+
+    def _toggle_hex_view(self) -> None:
+        enabled = self._hex_view_btn.isChecked()
+        self.settings.set("hex_view", enabled)
+        self.settings.save()
+
     def apply_appearance(self) -> None:
         """(Re)apply the Adwaita theme and the terminal font from settings."""
         theme = self.settings.get("theme", DEFAULT_THEME)
@@ -246,6 +265,8 @@ class MainWindow(QMainWindow):
             self._terminal_theme_btn.setChecked(is_dark_term)
             self._terminal_theme_btn.setText("☾" if is_dark_term else "☀")
             self._terminal_theme_btn.setToolTip(self.translator.tr("terminal.theme_tooltip"))
+        if hasattr(self, "_hex_view_btn"):
+            self._hex_view_btn.setToolTip(self.translator.tr("terminal.hex_tooltip"))
 
         document = self.ui.data_textEdit.document()
         document.setDefaultFont(QFont(terminal_font, terminal_size))
@@ -318,6 +339,9 @@ class MainWindow(QMainWindow):
         ui.send_data_text.setPlaceholderText(tr("send.placeholder"))
         if hasattr(self, "_terminal_theme_btn"):
             self._terminal_theme_btn.setToolTip(tr("terminal.theme_tooltip"))
+        if hasattr(self, "_hex_view_btn"):
+            self._hex_view_btn.setText(tr("terminal.hex_label"))
+            self._hex_view_btn.setToolTip(tr("terminal.hex_tooltip"))
 
         self._set_status("connected" if self._connected else "idle")
 
@@ -397,11 +421,18 @@ class MainWindow(QMainWindow):
     def _start_worker(self, port: str) -> None:
         self._thread = QThread(self)
         encoding = str(self.settings.get("encoding", "utf-8"))
-        self._worker = SerialReader(self._serial, encoding=encoding)
+        log, log_error = None, None
+        if self.settings.get("log_to_file", False):
+            try:
+                log = SessionLog(str(self.settings.get("log_file", "")))
+            except (OSError, ValueError) as exc:
+                log_error = str(exc)
+        self._worker = SerialReader(self._serial, encoding=encoding, log=log)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
         self._worker.data_received.connect(self._on_data_received)
         self._worker.error_occurred.connect(self._on_serial_error)
+        self._worker.log_failed.connect(self._on_log_failed)
         self._worker.finished.connect(self._thread.quit)
         self._worker.finished.connect(self._worker.deleteLater)
         self._thread.finished.connect(self._thread.deleteLater)
@@ -411,6 +442,8 @@ class MainWindow(QMainWindow):
         self._set_config_enabled(False)
         self._set_status("connected")
         self.ui.start_button.setText(self.translator.tr("button.disconnect"))
+        if log_error is not None:
+            self._on_log_failed(log_error)
 
     def _disconnect(self) -> None:
         # Mark as disconnected first so a late read error during shutdown is
@@ -454,6 +487,14 @@ class MainWindow(QMainWindow):
         )
         self._disconnect()
 
+    def _on_log_failed(self, message: str) -> None:
+        QMessageBox.warning(
+            self,
+            "Log file error",
+            "Received data is not being saved to the log file. "
+            f"The terminal keeps working.\n{message}",
+        )
+
     def _set_config_enabled(self, enabled: bool) -> None:
         for name in (
             "port_comboBox",
@@ -473,11 +514,15 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     def _on_data_received(self, text: str) -> None:
         encoding = str(self.settings.get("encoding", "utf-8"))
-        self._rx_bytes += len(text.encode(encoding, errors="replace"))
+        raw = text.encode(encoding, errors="replace")
+        self._rx_bytes += len(raw)
         if self.settings.get("timestamps", False):
             text = self._prefix_timestamps(text)
 
-        self._append_html(self._ansi.convert(text))
+        if self._hex_view_btn.isChecked():
+            self._append_html(f"{bytes_to_hex(raw)}<br>")
+        else:
+            self._append_html(self._ansi.convert(text))
         self._update_counters()
 
     def _append_html(self, html: str) -> None:
@@ -753,7 +798,10 @@ class MainWindow(QMainWindow):
             script = slot["script"].strip()
             is_empty = not script
             btn.setText(slot["name"])
-            btn.setToolTip(tr("macro.empty_tooltip") if is_empty else slot["script"])
+            tooltip = tr("macro.empty_tooltip") if is_empty else slot["script"]
+            if idx < MACRO_SLOT_COUNT:
+                tooltip = f"{tooltip} (Ctrl+{idx + 1})"
+            btn.setToolTip(tooltip)
             self._set_dynamic_property(btn, "empty", "true" if is_empty else "false")
             self._macro_layout.insertWidget(1 + idx, btn)
             self._macro_buttons.append(btn)
@@ -828,7 +876,11 @@ class MainWindow(QMainWindow):
         )
         dialog.exec()
 
-    def _save_sequence(self, sequence: list[dict], repeat: bool) -> None:
+    def _save_sequence(self, sequence: list[dict], repeat: bool, macros: list[dict]) -> None:
+        if macros != self._macros:
+            self._macros = macros
+            self.settings.set("macros", self._macros)
+            self._refresh_macro_bar()
         self._sequence = normalize_sequence(sequence)
         self._sequence_repeat = bool(repeat)
         self.settings.set("sequence", self._sequence)

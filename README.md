@@ -116,6 +116,9 @@ built-in actions like puzzle blocks:
   - **Clear terminal** — clears the screen between test cycles
 - **Drag to reorder** — arrange steps freely by dragging them inside the sequence list. Double-click a **Delay** or **Send** step to edit it.
 - **Repeat (loop)** — optionally loop the entire sequence continuously until you click **■ Stop** or disconnect.
+- **Export JSON** — save all Quick Scripts, the current step order and the repeat setting to one file.
+- **Import JSON** — load a backup into the editor. **Save** applies it, **Close** discards unsaved
+  changes, and **Run** saves and starts the Flow. Importing alone sends nothing to the port.
 - **Safe execution** — runs asynchronously on Qt timers so the UI never freezes, and stops automatically if the serial port disconnects.
 
 ## Install
